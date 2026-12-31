@@ -7,12 +7,14 @@
 #include "runtime.h"
 #include "ppu.h"
 
-#define WIDE_MAX 598                    /* 8:3; pixels, always even */
+/* pixels, always even. The game knows walls only up to 64 tiles around, so people cannot walk about further away */
+#define WIDE_MAX 432
 extern int wide_width;                  /* PIC_W = only the original picture */
 extern uint32_t wide_fb[WIDE_MAX * PIC_H];
 extern int wide_unseen;                 /* nobody will look at the next picture */
 
 void wide_set_width(int w);             /* from the next picture on */
+void wide_check(FILE *f);
 void wide_loaded(void);                 /* a save state */
 void wide_line(int row);                /* a line was drawn: draw the wide one, too */
 /* the tile at x, y of a layer (scrolling included, 10 bits), which is outside the original picture; -1 = none */

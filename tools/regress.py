@@ -32,7 +32,7 @@ def run(case, *options):
     if case.get("replay"):
         args += ["--replay", os.path.join(ROOT, "tests", "replays", case["replay"])]
     if case.get("wide"):
-        args += ["--wide", str(case["wide"]), "--check-wide", "0"]
+        args += ["--wide", str(case["wide"])]
     for k in ("poke", "load"):
         if case.get(k):
             args += ["--" + k, case[k]]

@@ -47,6 +47,27 @@ hooks:
   "C0885C": hook_waiting
   "C08769": hook_waiting
   "C0876F": hook_waiting
+  # people at the sides of the wide picture: runtime/wide.c
+  "C015CE": hook_walls
+  "C015DB": hook_walls
+  "C015F4": hook_column_right           # people in a new column
+  "C01647": hook_column_left
+  "C02585": hook_column_left            # in a new row
+  "C025C3": hook_column_right
+  "C01606": hook_column_right           # enemies in a new column
+  "C01659": hook_column_left
+  "C02ADD": hook_areas_left             # in a new row
+  "C02B48": hook_areas_right
+  "C02369": hook_place                  # nobody appears where one can see it
+  "C02382": hook_place
+  "C02398": hook_limit_left             # nor far away
+  "C023AE": hook_limit_right
+  "C0C6F3": hook_place                  # who is far away is removed
+  "80DB49": hook_place                  # and who is not in the picture is not drawn
+  "C0DB49": hook_place
+  "C088B1": hook_sprites_begin
+  "C08D47": hook_sprite_piece
+  "C081C0": hook_sprites_shown
 
 names:
   "008141": start

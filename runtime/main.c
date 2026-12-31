@@ -20,6 +20,7 @@ long frame_no;
 int boundary_pending;
 
 /* options */
+static FILE *check_f;
 static int opt_wide, opt_headless, opt_fast, opt_scale, opt_window_w, opt_window_h;
 static long opt_frames = -1, opt_shot_frame = -1, opt_shots_from, opt_save_at = -1;
 static int opt_shot_every;
@@ -496,6 +497,7 @@ void frame_complete(void) {
         fwrite(wram, 1, 0x10000, compare_f);
         fwrite(framebuffer, 1, sizeof framebuffer, compare_f);
     }
+    if (check_f) wide_check(check_f);
     if (stats_f) fprintf(stats_f, "%ld %d %d %d\n", frame_no, picture_state(), most_sprites, most_tiles);
     if (watch_f) {
         fprintf(watch_f, "%ld", frame_no);
@@ -511,7 +513,7 @@ void frame_complete(void) {
         save_bmp(path);
     }
     /* a late picture is kept for some frames, so begin a little earlier */
-    wide_unseen = opt_headless && !(frame_no >= opt_shot_frame - 20 && frame_no < opt_shot_frame) &&
+    wide_unseen = opt_headless && !check_f && !(frame_no >= opt_shot_frame - 20 && frame_no < opt_shot_frame) &&
                   !(opt_shot_every && frame_no >= opt_shots_from - 20 && frame_no % opt_shot_every >= opt_shot_every - 20);
     if (!opt_headless) {
         handle_events();
@@ -571,11 +573,12 @@ static void usage(void) {
             "  --watch ADDR,... FILE  per frame: the 16-bit values there\n"
             "  --original          with the slowdown and the missing sprites of the console\n"
             "  --aspect SHAPE      window, original or W:H (overrides earthbound.ini)\n"
-            "  --wide N            headless picture width in pixels, 256 (original) to 598\n"
+            "  --wide N            headless picture width in pixels, 256 (original) to 432\n"
             "  --stats FILE        per frame: picture new (1), late (0) or none meant (2), most sprites and tiles on a line\n"
             "  --interp            interpret everything instead of using the recompiled code\n"
             "  --coverage FILE     what ran, for tools/disasm.py (with --interp)\n"
             "  --misses FILE       where recompiled code was missing\n"
+            "  --check-wide FILE   who appears suddenly, and pictures with a wrong middle: tools/widecheck.py\n"
             "  --dump FILE         all memory at the last frame (needs --frames)\n"
             "  --poke ADDR=VAL[@FROM-TO]  force a byte (hex) in every frame, or in some (decimal)\n"
             "  --text FRAME:HEX    from that frame on, when nothing else happens, run this text script (or FRAME:@ADDRESS of one)\n"
@@ -624,6 +627,7 @@ int main(int argc, char **argv) {
         else if (IS("--misses", 1)) { opt_misses = argv[++i]; misses_init(); }
         else if (IS("--stats", 1)) { stats_f = open_output(argv[++i], "w"); counting_sprites = 1; }
         else if (IS("--text", 1)) { if (!testing_add(argv[++i])) usage(); }
+        else if (IS("--check-wide", 1)) check_f = open_output(argv[++i], "w");
         else if (IS("--dump", 1)) opt_dump_file = argv[++i];
         else if (IS("--pace-log", 1)) pace_log = open_output(argv[++i], "w");
         else if (IS("--save-at", 2)) { opt_save_at = atol(argv[++i]); opt_save_file = argv[++i]; }

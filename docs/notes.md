@@ -38,3 +38,20 @@ The world has 256 x 320 blocks of 32 x 32 pixels. Areas of 8 x 4 blocks have a t
 are the colours). `$436E` is the one that is loaded, and blocks of others are not shown. Block numbers have 10 bits: 8 in tables that
 `$C4:2F64` points to, and 2 in `$D7:5000`/`$D7:8000`. `$7F:8000` has the 16 tiles of each block. The second layer has the same
 tiles, but only those below `$180`; it is in front of people.
+
+## The wide picture
+
+`runtime/wide.c` computes the visible part of the map from these tables and compares it with the video memory. If they agree,
+someone is walking on the map, and the sides are drawn from the tables, too. Houses lie next to each other on that map, with
+nothing (block 0) between their rooms; only what is connected to the middle is shown. Where the tileset ends, the picture does.
+
+People appear when a new row or column of the map comes near (`$C0:255C`, `$C0:25CF`; enemies `$C0:2A6B`, `$C0:2B55`) and are
+removed 64 pixels beyond the picture (`$C0:C6B6`). Hooks move these limits. Sprites at 256 or more have no number on the
+console, so they are collected at `$C0:8D47`. The game knows walls only 64 tiles around, which is why the picture ends at 432 pixels.
+
+Moving backgrounds of battles and menus are repeated; all other pictures end where they did.
+
+## Slowdown
+
+`hold()` in `runtime/cpu.c` lets the end of the picture wait when the game does not wait for it yet, up to two pictures long. In one
+busy place 1,495 of 1,500 pictures were late before, and none after that.

@@ -16,7 +16,7 @@ static const char default_ini[] =
     "# yes or no. F11 or Alt+Enter switches while playing.\n"
     "fullscreen = no\n"
     "\n"
-    "# Shape of the picture. window: fills the window, up to 8:3; original: as on the\n"
+    "# Shape of the picture. window: fills the window, up to about 2:1; original: as on the\n"
     "# console; or for example 16:9\n"
     "aspect = window\n"
     "\n"
