@@ -1,0 +1,120 @@
+# Words that the game shows as pictures, for tools/editable/arabic_pictures.py
+#
+# block ADDRESS BITS             where a packed picture stands in the ROM, and bits for one point: 2 or 4
+# == TILE COLUMNS ROWS [mirrored]   the tiles from this number on; 'mirrored' for what stands in a window, because
+#                                windows are shown as in a mirror
+# Below that one line for each line of points: . : o # are the colors 0 to 3; for 4 bits 0 to F. A space keeps the point
+# of the original.
+# A row of tiles begins 16 tiles after the one above.
+# byte ADDRESS NUMBER...         bytes of the ROM that say which tiles are shown
+
+block E00000 2
+
+# a very strong hit
+== 160 9 2 mirrored
+ooooooo######oooooooo##################oooo##oooo#######################
+::oo::o######o::oo::o##################o::o##o::o#######################
+::oo::o######o::oo::o##################o::o##o::o#######################
+ooooooo######oooooooo##################o::o##o::o#######################
+ooooo#########oooooo#oooooooooo########o::o##o::o#######################
+o:::oo#######oo::::ooo::::::::oo#######o::o##o::o#######################
+:::::oo######o::::::oo:::::::::oo######o::o##o::o########oooooooooooo###
+::oo::oo#####o::oo::ooooooooo:::oo#####o::o##o::o########o::oo::oo::o###
+::oo:::oo####o::oo::o#######oo:::oo####o::o##o::o########o::oo::oo::o###
+::oooo::oo##oo::::::oo#######ooo::oo###o::o##o::oo######oo::oo::oo::o###
+:::ooo:::oooo::::::::ooooooooooo:::oo##o::o##o:::oooooooo:::oo::oo::o###
+o:::::::::::::::::::::::::::::::::::o##o::o##o::::::::::::::::::::::o###
+oo::::::::::::::::::::::::::::::::::o##o::o##oo::::::::::::::::::::oo###
+#oooooooooooooooooooooooooooooooooooo##oooo###oooooooooooooooooooooo####
+########################################################################
+########################################################################
+
+# the battle is won
+== 180 9 2 mirrored
+###############################################################oo#######
+###############################################################oo#######
+###################oo##oo##########################oo##oo##oo##oo#######
+###################oo##oo##########################oo##oo##oo##oo#######
+###########################################oooo################oo#######
+##########################################oooooo###############oo#######
+#######################oo########oo##oo##ooo##ooo######oo##oo##oo#######
+#######################oo########oo##oo##oo####oo######oo##oo##oo#######
+############oooo#######oo########oo##ooo#######oo######oo##oo##oo#######
+##########oooooooo####ooo########oo##oooo#####oooo####ooo##oo##oo#######
+######ooooooo##oooooooooo########oooooooooooooooooooooooooooo##oo#######
+#####oooooooo##ooooooooo########o#oooooooooooooooooooooooooo###oo#######
+#####ooo##oooooooo#############ooo######################################
+#####oo#####oooo##############ooo#######################################
+#####oo####################ooooo########################################
+#####oo####################oooo#########################################
+
+# byte: the tiles of the boxes with HP and PP, and two that the original does not use
+byte C3E3F8 08 09 18 19 0A 4A 1A 4B
+
+# HP: health
+== 008 2 2
+oooooooooooooooo
+oooooooooooooooo
+oooooooooooooooo
+oooooooooooooooo
+:o:ooooooooooooo
+oooooooooooooooo
+o:oooooooooooooo
+o::oo:::oooo::oo
+:oo:oooo:oo:oo:o
+:oo:ooo:o:o:oo:o
+:oo:oo:oo::ooo:o
+o:::::::::::::oo
+oooooooooooooooo
+oooooooooooooooo
+oooooooooooooooo
+oooooooooooooooo
+
+# PP: PSI points. In the original its right half is also the one of HP; here it has tiles of its own (04A and 04B)
+== 00A 1 2
+oooooooo
+oooooooo
+oooooooo
+oooooooo
+oooooooo
+oooooooo
+ooo::ooo
+oo:ooooo
+oo::oooo
+:ooo:ooo
+:oooo:oo
+:oooo:oo
+o::::ooo
+oo:o:ooo
+oooooooo
+oooooooo
+
+== 04A 1 1
+oooooooo
+oooooooo
+oooooooo
+:ooooooo
+:ooooooo
+:ooooooo
+:ooooooo
+:o:o:o:o
+== 04B 1 1
+:o:o:o:o
+:o:o:o:o
+:::::::o
+oooooooo
+oooooooo
+oooooooo
+oooooooo
+oooooooo
+
+# AUTO: the fight goes on by itself
+== 169 4 1
+.::::::::::::::::::::::::::::::.
+:###############:##:::#########:
+:###############:##############:
+:###############:###:##########:
+:#########:##::::###:##########:
+:#########:###:#####:##########:
+:##########:::#################:
+.::::::::::::::::::::::::::::::.

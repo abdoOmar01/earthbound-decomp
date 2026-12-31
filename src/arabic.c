@@ -281,6 +281,7 @@ void hook_box_name(void) {              /* a hero's name in the boxes of a battl
     while (mem_peek(at)) at++;
     LONG(cpu.d + 0x0A) = at;
 }
+void hook_sign_tiles(void) { if (ARABIC) cpu.x = 0x4C0; }      /* bytes; config/arabic_pictures.txt uses tiles 4A and 4B */
 void hook_box_width(void) { cpu.a = 4; }                /* all of the 4 tiles are shown */
 
 void hook_cast_name(void) {             /* D + 2: place of the name, D + $26: columns; the pen is where it begins */
@@ -498,6 +499,7 @@ void hook_hp_most(void) {}
 void hook_pp_now(void) {}
 void hook_pp_most(void) {}
 void hook_box_name(void) {}
+void hook_sign_tiles(void) { if (ARABIC) cpu.x = 0x4C0; }      /* bytes; config/arabic_pictures.txt uses tiles 4A and 4B */
 void hook_box_width(void) {}
 void hook_cast_name(void) {}
 void hook_credits_name(void) {}

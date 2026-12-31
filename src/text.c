@@ -24,6 +24,12 @@ uint32_t follow(uint32_t at) {
     }
 }
 
+void hook_unpack(void) {                /* D + $0E: place of a packed picture */
+    uint32_t at = follow(WORD(cpu.d + 0x0E) | BYTE(cpu.d + 0x10) << 16);
+    WORD(cpu.d + 0x0E) = at;
+    BYTE(cpu.d + 0x10) = at >> 16;
+}
+
 /* before the script's next byte is read: its place is in the variable that D + $12 points to */
 #define script_place LONG(WORD((uint16_t)(cpu.d + 0x12)))
 static uint16_t command_place;          /* the variable with the place, while a command of the script may print a name */
