@@ -15,8 +15,8 @@ extern int wide_unseen;                 /* nobody will look at the next picture 
 void wide_set_width(int w);             /* from the next picture on */
 void wide_loaded(void);                 /* a save state */
 void wide_line(int row);                /* a line was drawn: draw the wide one, too */
-/* the tile at x, y of a layer (scrolling included, 10 bits), which is outside the original picture */
-uint16_t wide_tile(const ppu_regs_t *r, int bg, int x, int y);
+/* the tile at x, y of a layer (scrolling included, 10 bits), which is outside the original picture; -1 = none */
+int wide_tile(const ppu_regs_t *r, int bg, int x, int y);
 
 /* sprites that the console cannot show */
 typedef struct { int16_t x; uint8_t y, tile, attr, large, before; } far_sprite_t;

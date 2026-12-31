@@ -578,6 +578,7 @@ static void usage(void) {
             "  --misses FILE       where recompiled code was missing\n"
             "  --dump FILE         all memory at the last frame (needs --frames)\n"
             "  --poke ADDR=VAL[@FROM-TO]  force a byte (hex) in every frame, or in some (decimal)\n"
+            "  --text FRAME:HEX    from that frame on, when nothing else happens, run this text script (or FRAME:@ADDRESS of one)\n"
             "  --save-at N FILE    write a save state at frame N\n"
             "  --load FILE         start from a save state\n"
             "  --pace-log FILE     when each frame was shown\n"
@@ -622,6 +623,7 @@ int main(int argc, char **argv) {
         else if (IS("--coverage", 1)) { opt_coverage = argv[++i]; opt_interp = 1; coverage_init(); }
         else if (IS("--misses", 1)) { opt_misses = argv[++i]; misses_init(); }
         else if (IS("--stats", 1)) { stats_f = open_output(argv[++i], "w"); counting_sprites = 1; }
+        else if (IS("--text", 1)) { if (!testing_add(argv[++i])) usage(); }
         else if (IS("--dump", 1)) opt_dump_file = argv[++i];
         else if (IS("--pace-log", 1)) pace_log = open_output(argv[++i], "w");
         else if (IS("--save-at", 2)) { opt_save_at = atol(argv[++i]); opt_save_file = argv[++i]; }

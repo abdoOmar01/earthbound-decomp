@@ -1,5 +1,5 @@
 /* the game itself, put in unchanged, and room behind it */
-    .section .rdata, "dr"
+    .data                               /* runtime/testing.c puts something into the empty part */
     .globl rom
     .balign 16
 rom:

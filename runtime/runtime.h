@@ -24,6 +24,7 @@ size_t io_state(uint8_t *buf, int save);
 extern jmp_buf top_jmp;                 /* begin again at the registers: a save state was loaded */
 extern int attention;                   /* something has to be done before the next instruction, see between() */
 void between(uint32_t pc);
+void interrupt_to(uint32_t handler);
 void cpu_reset(void);
 void cpu_step(void);
 uint64_t cpu_time(void);
@@ -67,6 +68,9 @@ void apu_write(int port, uint8_t v);
 void apu_let_read(int port, uint64_t now);
 extern uint8_t apu_unread[4];
 int apu_take_samples(int16_t *out, int max);        /* stereo pairs */
+
+/* testing.c */
+int testing_add(const char *spec);
 
 /* state.c */
 size_t state_size(void);

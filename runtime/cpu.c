@@ -221,13 +221,23 @@ static void hdma_begin(void);
 static void hdma_line(void);
 
 /* On the console the old picture stays when the game has not finished a new one in time. Here the
- * end of the picture waits for it instead, while both processors go on and all else stands still.
+ * end of the picture waits for it instead, while the processor goes on and all else stands still.
  * When even that does not help, it is loading, and gets no more time until it has a picture again. */
 #define MOST_HELD (2 * LINES)
 int steady;
-int picture_state(void) { return 2; }
+static uint64_t waited_at;               /* when the game last looked whether the next picture has begun */
+void hook_waiting(void) { waited_at = clk; }
 
-static int hold(void) { return 0; }
+/* 1 = everything is done, the game waits for the next picture; 2 = nobody asks for one */
+int picture_state(void) { return !(io.nmitimen & 0x80) ? 2 : clk - waited_at < LINE_CLOCKS; }
+
+static int hold(void) {
+    if (!steady) return 0;
+    if (picture_state() == 1) held.loading = 0;
+    if (picture_state() || held.loading || (wram[0x0D] & 0x80)) return 0;   /* or dark */
+    if (held.lines == MOST_HELD) { held.loading = 1; return 0; }
+    return 1;
+}
 
 static void events(void) {
     while (clk >= event_at) {
@@ -393,6 +403,13 @@ static inline void remember(uint32_t pc) {
     trail[trail_at].pc = pc;
     trail[trail_at].a = R.a; trail[trail_at].x = R.x; trail[trail_at].y = R.y; trail[trail_at].s = R.s;
     trail_at = (trail_at + 1) & 63;
+}
+
+/* as if an interrupt had its handler there; without its time */
+void interrupt_to(uint32_t handler) {
+    interrupt(0);
+    R.pb = handler >> 16;
+    R.pc = handler;
 }
 
 static void begin_nmi(void) { interrupt(rd16_0(R.e ? 0xFFFA : 0xFFEA)); }

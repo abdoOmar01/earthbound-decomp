@@ -9,6 +9,8 @@ registers decide how long instructions are.
 * Each is followed through branches and jumps. On the way the analysis knows constants in
   A, X and Y and what lies on the stack, and so the widths after PLP.
 * Some routines take their own return address from the stack. What follows such a call is an entry of its own.
+* The game was written in C, and its functions begin with REP #$31. Such places between the known code are functions,
+  too. (If one is not, it is never called, and does no harm.)
 * What several functions share becomes a function of its own, so that in the end every node
   belongs to exactly one.
 
@@ -35,7 +37,7 @@ LEFT_OUT = {0xCB, 0xFB}                 # WAI, XCE: left to the interpreter
 def load_config():
     with open(CONFIG) as f:
         cfg = yaml.safe_load(f) or {}
-    for k in ("entries", "pointer_tables", "not_code", "data_follows"):
+    for k in ("entries", "pointer_tables", "not_code", "data_follows", "code_banks", "script_calls"):
         cfg[k] = cfg.get(k) or []
     cfg["data_follows"] = {int(str(a), 16) for a in cfg["data_follows"]}
     for k in ("names", "code_arguments", "table_sizes", "hooks"):
@@ -83,6 +85,7 @@ class Analyzer:
         self.not_code = [tuple(int(x, 16) for x in r.split("-")) for r in self.cfg["not_code"]]
         self.unknown_jumps = {}
         self.guess = {}                             # tables of unknown size: address -> bank of the targets
+        self.covered = set()                        # addresses of all bytes that belong to instructions
         self.queue = collections.deque()
         self.queued = set()
 
@@ -134,16 +137,43 @@ class Analyzer:
             self.entry((int(a, 16), int(mx or 0)), "config")
         for t in cfg["pointer_tables"]:
             self.pointer_table(t)
+        for c in cfg["script_calls"]:
+            self.script_calls(int(str(c["bank"]), 16) << 16, [int(str(x), 16) for x in c["commands"]])
         for node in sorted(self.entered):
             self.entry(node, "coverage")
+        self.work()
+        for bank in cfg["code_banks"]:
+            self.beginnings(int(str(bank), 16) << 16)
+        self.work()
+        self.divide()
+        return self
+
+    def work(self, guess=True):
         while self.queue:
             while self.queue:
                 node = self.queue.popleft()
                 self.queued.discard(node)
                 self.follow(node)
-            self.guess_tables()
-        self.divide()
-        return self
+            if guess:
+                self.guess_tables()
+
+    def script_calls(self, bank, commands):
+        """scripts that move people call code: command, address. The scripts are not read, only searched, so some of what is found is none"""
+        banks = {int(str(b), 16) for b in self.cfg["code_banks"]}
+        for at in range(bank & 0x3FFFFF, (bank & 0x3FFFFF) + 0xFFFC):
+            if self.data[at] in commands and self.data[at + 3] in banks:
+                a = int.from_bytes(self.data[at + 1:at + 4], "little")
+                if self.plausible(a):
+                    self.entry((a, 0), "called by a script at %06X" % (0xC00000 | at))
+
+    def beginnings(self, bank):
+        at = self.data.find(b"\xC2\x31", bank & 0x3FFFFF)
+        while 0 <= at < (bank & 0x3FFFFF) + 0x10000:
+            a = bank | at & 0xFFFF
+            if a not in self.covered and self.plausible(a):
+                self.entry((a, 0), "looks like a function")
+                self.work(guess=False)
+            at = self.data.find(b"\xC2\x31", at + 1)
 
     def guess_tables(self):
         """Tables whose size nothing tells: they go on as long as what they point to looks like code."""
@@ -164,7 +194,7 @@ class Analyzer:
             return False
         for _ in range(12):
             ins = self.decode((a, mx))
-            if ins is None or ins.op in LEFT_OUT or (ins.mode == "imm8" and ins.name in ("REP", "SEP") and ins.value & 0xCF):
+            if ins is None or ins.op in LEFT_OUT or (ins.mode == "imm8" and ins.name in ("REP", "SEP") and ins.value & 0xCE):
                 return False
             if ins.name in ("RTS", "RTL", "JMP", "JML", "BRA", "BRL", "JSR", "JSL", "RTI"):
                 return True
@@ -226,6 +256,7 @@ class Analyzer:
             if ins is None:
                 continue
             pc, mx = node
+            self.covered.update(range(pc, pc + ins.size))
             m, w = mx >> 1, mx & 1
             op, name, mode = ins.op, ins.name, ins.mode
             after = (pc & 0xFF0000) | (pc + ins.size & 0xFFFF)

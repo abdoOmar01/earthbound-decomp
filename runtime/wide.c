@@ -1,4 +1,8 @@
-/* The wide picture: what the console shows, and more to the left and right of it. */
+/* The wide picture: what the console shows, and more to the left and right of it.
+ *
+ * Where someone walks around, the sides come from the map of the world in the ROM, drawn with the tiles that are
+ * loaded at the moment. Everything else continues what is in the video memory, and windows are only in the middle. */
+#include <stdlib.h>
 #include <string.h>
 #include "snes.h"
 #include "wide.h"
@@ -9,7 +13,98 @@ int wide_unseen;
 far_sprite_t wide_sprites[MOST_FAR];
 int wide_nsprites;
 
-uint16_t wide_tile(const ppu_regs_t *r, int bg, int x, int y) { return ppu_map_entry(r, bg, x >> 3, y >> 3); }
+static inline uint16_t w16(int a) { return wram[a] | wram[a + 1] << 8; }
+static inline uint32_t rom24(uint32_t a) { const uint8_t *p = rom + rom_offset(a); return p[0] | p[1] << 8 | p[2] << 16; }
+
+/* ---- the map of the world ----
+ * 256 x 320 blocks of 4 x 4 tiles. Areas of 8 x 4 blocks have a tileset; the game shows only those with the one it has loaded. */
+#define BLOCKS_X 256
+#define BLOCKS_Y 320
+enum { TILESET = 0x436E, ARRANGEMENTS = 0x18000 };
+
+/* -1 = another tileset, or outside the world */
+static int block_at(int x, int y) {
+    if (x < 0 || y < 0 || x >= BLOCKS_X || y >= BLOCKS_Y) return -1;
+    if (rom[rom_offset(0xD7A800 + (y >> 2) * 32 + (x >> 3))] >> 3 != w16(TILESET)) return -1;
+    int at = (y >> 3) << 8 | x;
+    int high = rom[rom_offset((y & 4 ? 0xD78000 : 0xD75000) + at)] >> (y & 3) * 2 & 3;
+    return high << 8 | rom[rom_offset(rom24(0xC42F64 + (y & 7) * 4) + at)];
+}
+
+/* the first layer; x, y in tiles */
+static uint16_t tile_at(int x, int y, uint8_t *empty) {
+    int block = block_at(x >> 2, y >> 2), at = ((block < 0 ? 0 : block) * 16 + (y & 3) * 4 + (x & 3)) * 2;
+    *empty = block < 0 || (!block && !cgram[0]);        /* with another colour behind everything it is the sea */
+    return w16(ARRANGEMENTS + at);
+}
+/* the second one, in front of people, is made from it */
+static int tile_above(uint16_t t) { return (t & 0x3FF) < 0x180 ? t | 0x2000 : -1; }
+
+/* ---- what the picture shows ---- */
+#define MARGIN 24                       /* tiles beyond the picture at the left and right... */
+#define ABOVE 16                        /* ...and above and below, where rooms may be connected */
+#define COLUMNS (33 + 2 * MARGIN)
+#define ROWS (29 + 2 * ABOVE)
+static struct {
+    int is_map;
+    int x, y;                           /* tile of the world in the upper left corner */
+    int left, top;                      /* the same tile in the layer's own numbers */
+    uint16_t tile[ROWS][COLUMNS];
+    uint8_t empty[ROWS][COLUMNS];       /* nothing is there on the map */
+    uint8_t seen[ROWS][COLUMNS];        /* belongs to the place in the middle */
+} view;
+
+/* the number nearest to `near` that ends like the scroll register */
+static int whole(int near, int scroll) { return near + (((scroll - near + 512) & 1023) - 512); }
+
+static void look_at_map(const ppu_regs_t *r) {
+    view.is_map = 0;
+    if ((r->bgmode & 7) != 1 || r->bgsc[0] >> 2 != 0x38 >> 2 || w16(TILESET) > 31) return;
+    view.left = r->hofs[0] >> 3;
+    view.top = (r->vofs[0] + 1) >> 3;
+    view.x = whole((int16_t)w16(0x31), r->hofs[0]) >> 3;
+    view.y = (whole((int16_t)w16(0x33), r->vofs[0]) + 1) >> 3;
+    int wrong = 0;
+    for (int y = 0; y < ROWS; y++)
+        for (int x = 0; x < COLUMNS; x++)
+            view.tile[y][x] = tile_at(view.x + x - MARGIN, view.y + y - ABOVE, &view.empty[y][x]);
+    for (int y = 0; y < 28; y++)
+        for (int x = 0; x < 32; x++)
+            wrong += view.tile[y + ABOVE][x + MARGIN] != ppu_map_entry(r, 0, view.left + x, view.top + y);
+    if (wrong > 100) return;
+    view.is_map = 1;
+
+    /* Rooms of different houses lie next to each other, with nothing between them. Only what is connected to something
+     * in the middle belongs to it. */
+    static uint16_t queue[ROWS * COLUMNS];
+    int n = 0;
+    memset(view.seen, 0, sizeof view.seen);
+    for (int y = ABOVE; y < ABOVE + 29; y++)
+        for (int x = MARGIN; x < MARGIN + 33; x++)
+            if (!view.empty[y][x]) { view.seen[y][x] = 1; queue[n++] = y * COLUMNS + x; }
+    while (n) {
+        int at = queue[--n], x = at % COLUMNS, y = at / COLUMNS;
+        static const int8_t dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1};
+        for (int d = 0; d < 4; d++) {
+            int u = x + dx[d], v = y + dy[d];
+            if (u < 0 || v < 0 || u >= COLUMNS || v >= ROWS || view.seen[v][u] || view.empty[v][u]) continue;
+            view.seen[v][u] = 1;
+            queue[n++] = v * COLUMNS + u;
+        }
+    }
+}
+
+int wide_tile(const ppu_regs_t *r, int bg, int x, int y) {
+    if (view.is_map) {
+        if (bg > 1) return -1;
+        int u = (x >> 3) - (r->hofs[bg] >> 3) + MARGIN, v = ((y >> 3) - view.top) + ABOVE;
+        if (bg == 1) v = (y >> 3) - ((r->vofs[1] + 1) >> 3) + ABOVE;
+        if (u < 0 || v < 0 || u >= COLUMNS || v >= ROWS || !view.seen[v][u]) return -1;
+        return bg ? tile_above(view.tile[v][u]) : view.tile[v][u];
+    }
+    if ((r->bgmode & 7) == 1 && bg == 2) return -1;     /* windows */
+    return ppu_map_entry(r, bg, x >> 3, y >> 3);
+}
 
 void wide_set_width(int w) {
     if (w == wide_width) return;
@@ -19,8 +114,17 @@ void wide_set_width(int w) {
 
 void wide_line(int row) {
     if (wide_width == PIC_W || wide_unseen) return;
+    if (row == 0) look_at_map(&ppu);
     int at = (wide_width - PIC_W) / 2;
-    ppu_render(row, -at, wide_width - at, wide_fb + row * wide_width);
+    uint32_t *out = wide_fb + row * wide_width;
+    ppu_render(row, -at, wide_width - at, out);
+    if (!view.is_map) return;
+    int v = ((row + 1 + ppu.vofs[0]) >> 3) - view.top + ABOVE;
+    for (int x = -at; x < wide_width - at; x++) {       /* no people in the house next door, either */
+        if (x == 0) x = PIC_W;
+        int u = ((x + ppu.hofs[0]) >> 3) - view.left + MARGIN;
+        if (u < 0 || v < 0 || u >= COLUMNS || v >= ROWS || !view.seen[v][u]) out[x + at] = 0;
+    }
 }
 
 void wide_loaded(void) {}

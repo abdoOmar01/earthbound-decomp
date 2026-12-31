@@ -1,11 +1,29 @@
 # What tools/disasm.py cannot find out by itself. Addresses are 24-bit, hexadecimal.
 
 # Places where functions begin; /N: widths of the registers there, M * 2 + X (0 = both 16 bits).
-entries: ["008141/3", "008147/0", "008147/1", "008147/2", "008147/3", "00814B/0", "00814B/1", "00814B/2", "00814B/3"]
+entries: ["008141/3", "008147/0", "008147/1", "008147/2", "008147/3", "00814B/0", "00814B/1", "00814B/2", "00814B/3",
+  "C08390/1", "C08390/2", "C08390/3", "C08762/2"]      # behind a PLP
+
+# Banks with code: whatever looks like the beginning of a function there is one.
+code_banks: ["C0", "C1", "C2", "C3", "C4", "EF"]
 
 # Tables of addresses of code. size: bytes per address, step: distance, bank: for 2 bytes,
 # add: what to add to each address.
-pointer_tables: []
+pointer_tables:
+  - {at: "C09558", size: 2, count: 77}              # commands of the scripts that move people, $C0:951E
+  - {at: "C09558", size: 2, count: 77, bank: "80"}  # (part of this code runs in bank $80, too)
+  - {at: "C095E2", size: 2, count: 8}               # commands from $80 on
+  - {at: "C095E2", size: 2, count: 8, bank: "80"}
+  - {at: "C09ABD", size: 2, count: 4}               # arithmetic in them
+  - {at: "C09ABD", size: 2, count: 4, bank: "80"}
+  - {at: "C0A350", size: 2, count: 8}               # copying the picture of someone who walks
+  - {at: "C0A350", size: 2, count: 8, bank: "80"}
+  - {at: "D57B70", size: 3, count: 318, step: 12}   # what the actions in a battle do
+
+# Scripts that call code: the commands that have an address of 3 bytes behind them.
+script_calls:
+  - {bank: "C3", commands: ["42", "08"]}
+  - {bank: "C4", commands: ["42", "08"]}
 
 # Routines that get the address of code: registers with address and bank.
 code_arguments: {}
@@ -20,7 +38,15 @@ table_sizes: {}
 not_code: []
 
 # C functions called before an instruction, in recompiled and interpreted code: "C08000": hook_x
-hooks: {}
+hooks:
+  "C0B828": hook_main_loop              # nothing happens at the moment: runtime/testing.c
+  "C086FA": hook_waiting                # the loops that wait for the next picture: runtime/cpu.c
+  "C08736": hook_waiting
+  "C0874E": hook_waiting
+  "C0875F": hook_waiting
+  "C0885C": hook_waiting
+  "C08769": hook_waiting
+  "C0876F": hook_waiting
 
 names:
   "008141": start

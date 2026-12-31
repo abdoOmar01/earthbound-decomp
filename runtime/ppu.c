@@ -253,7 +253,7 @@ static void draw_bg(line_t *l, const ppu_regs_t *r, int bg, int bits, int low, i
         if (hx >> 3 != cached || vy != cached_y || (wide && (x == 0 || x == PIC_W))) {
             cached = hx >> 3;
             cached_y = vy;
-            uint16_t e = big || !wide || (x >= 0 && x < PIC_W) ? ppu_map_entry(r, bg, hx >> (3 + big), vy >> (3 + big)) : wide_tile(r, bg, hx, vy);
+            int e = big || !wide || (x >= 0 && x < PIC_W) ? ppu_map_entry(r, bg, hx >> (3 + big), vy >> (3 + big)) : wide_tile(r, bg, hx, vy);
             int tile = e & 0x3FF, fx = e >> 14 & 1, fy = e >> 15;
             if (big) tile += ((hx >> 3 & 1) ^ fx) + ((vy >> 3 & 1) ^ fy) * 16;
             int row = fy ? 7 - (vy & 7) : vy & 7;
@@ -261,6 +261,7 @@ static void draw_bg(line_t *l, const ppu_regs_t *r, int bg, int bits, int low, i
             priority = e >> 13 & 1;
             palette = e >> 10 & 7;
             memset(px, 0, 8);
+            if (e < 0) continue;
             for (int plane = 0; plane < bits; plane += 2) {
                 uint16_t w = vram[(a + plane * 4) & 0x7FFF];
                 if (!w) continue;
