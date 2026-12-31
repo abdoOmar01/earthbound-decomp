@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
 project(earthbound C ASM)
+if(WIN32)
+  enable_language(RC)
+endif()
 
 set(CMAKE_C_STANDARD 11)
 if(NOT CMAKE_BUILD_TYPE)
@@ -65,6 +68,17 @@ set_source_files_properties(runtime/rom.S PROPERTIES COMPILE_DEFINITIONS "ROM_FI
 if(LANGUAGE STREQUAL "ar")
   target_compile_definitions(earthbound PRIVATE ARABIC=1)
   set_target_properties(earthbound PROPERTIES OUTPUT_NAME earthbound-ar)
+endif()
+
+# Ness as the icon, from the ROM
+if(WIN32)
+  set(ICON ${CMAKE_BINARY_DIR}/earthbound.ico)
+  add_custom_command(OUTPUT ${ICON}
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/icon.py ${ICON} ${ROM}
+    DEPENDS ${CMAKE_SOURCE_DIR}/tools/icon.py ${CMAKE_SOURCE_DIR}/tools/editable/arabic_pictures.py ${ROM}
+    COMMENT "Drawing the icon" VERBATIM)
+  target_sources(earthbound PRIVATE runtime/earthbound.rc)
+  set_source_files_properties(runtime/earthbound.rc PROPERTIES OBJECT_DEPENDS ${ICON} COMPILE_OPTIONS "-I${CMAKE_BINARY_DIR}")
 endif()
 
 option(STATIC_SDL "Link SDL2 statically" ON)

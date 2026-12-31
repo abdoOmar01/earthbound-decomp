@@ -522,7 +522,7 @@ void hook_left_right(void) {            /* before the game asks for left or righ
 
 /* before a few tiles are copied directly into the window layer: X = bytes, Y = to, from D + $0E */
 void hook_window_cells(void) {
-    uint32_t from = POINTER_ARGUMENT, to = 0xFFFF00 + (cpu.y & 0x1F) * 2;       /* the copy is made later, so it must stay there */
+    uint32_t from = POINTER_ARGUMENT, to = 0xFFF000 + (cpu.y & 0x3FF) * 2;      /* the copy is made later, so each cell has a place of its own */
     uint16_t n = cpu.x / 2;
     for (int i = 0; i < n; i++) {
         uint16_t tile = peek16(from + 2 * (n - 1 - i));

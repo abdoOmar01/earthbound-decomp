@@ -1,0 +1,33 @@
+# The poster before the title (and the gas station, which is the same picture) in the wide picture: what is 88 points to the
+# left (x from -88 to -1) and to the right (256 to 343) of it. The build makes it from the picture in the ROM, tools/editable/poster.py.
+# At first there is only sky. The round edges above and below come last.
+#
+# copy X Y WIDTH HEIGHT  X Y [WIDTH HEIGHT]     a part of the picture to a place at the sides, maybe larger. Sky is left out
+# again X Y WIDTH HEIGHT  X Y WIDTH HEIGHT      the part again and again, until the place is full
+
+# clouds
+copy 175 67 68 9  -82 58
+copy 28 68 30 7  -30 74
+copy 200 78 18 6  268 44
+
+# the gas station goes on: three more bays, wall in place of the air vent
+copy 0 90 39 119  -39 90
+copy 0 90 39 119  -78 90
+copy 29 90 10 119  -88 90
+again 14 112 22 14  -38 98 34 12
+copy 0 98 12 12  -72 98
+again 14 126 22 14  -58 98 16 12
+# the wall below, down to the edge
+again 0 184 23 18  -39 184 33 44
+again 0 184 23 18  -78 184 33 44
+copy 31 184 8 18  -8 199 8 28
+copy 31 184 8 18  -47 199 8 28
+copy 31 184 8 18  -86 199 8 28
+again 0 184 23 18  -88 184 4 44
+
+# the other side of the street comes nearer: the white house once more, then the brown one
+again 200 194 56 9  256 192 88 36
+copy 227 78 29 114  256 58 35 137
+again 246 151 8 7  256 146 35 8
+copy 199 112 21 80  291 66 35 130
+copy 199 112 21 80  326 48 40 148

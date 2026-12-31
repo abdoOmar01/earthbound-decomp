@@ -271,8 +271,11 @@ static void draw_bg(line_t *l, const ppu_regs_t *r, int bg, int bits, int low, i
             priority = e >> 13 & 1;
             palette = e >> 10 & 7;
             memset(px, 0, 8);
-            if (e < 0) continue;
-            for (int plane = 0; plane < bits; plane += 2) {
+            if (e < 0) {
+                const uint8_t *points = bits == 8 ? wide_points(bg, hx & ~7, vy) : NULL;
+                if (points) memcpy(px, points, 8);
+            }
+            for (int plane = 0; e >= 0 && plane < bits; plane += 2) {
                 uint16_t w = vram[(a + plane * 4) & 0x7FFF];
                 if (!w) continue;
                 for (int k = 0; k < 8; k++) {

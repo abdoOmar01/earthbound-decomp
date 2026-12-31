@@ -136,6 +136,8 @@ def main():
             s = script.Script(rom)
             for a, b in s.messages():
                 image.move(a, b, script.plain(s, a, b))
+    from editable import poster
+    image.extra += poster.c_source(image)
     os.makedirs(args.folder, exist_ok=True)
     for name, data in (("game.sfc", bytes(image.data)), ("texts.c", (image.table() + image.extra).encode())):
         path = os.path.join(args.folder, name)

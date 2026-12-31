@@ -14,6 +14,7 @@ and pictures are here. The version is always played with the C in `src/`, as the
 ## How the letters are drawn
 
 Windows are drawn as in a mirror and then shown mirrored, so all of the game's own counting from the left still works.
+Those beside people (naming, the summary) are moved, so that they stand where the original has them: `WINDOWS` in `translation.py`.
 `src/arabic.c` chooses the form of each letter by its neighbours and turns numbers and Latin words around. Whatever stands
 outside of windows (titles, names under the numbers, the prologue, coffee and tea, the wall in Lumine Hall, the staff) is laid
 out as a whole line first.

@@ -7,6 +7,7 @@
 
 #define STUB 0xFF0000                   /* in the part of the ROM that the original does not have */
 #define SCRIPTS 0xFF0100
+#define END 0xFFF000                    /* the rest is for hook_window_cells in src/arabic.c */
 #define MOST 64
 static struct { long from; uint32_t at; } scripts[MOST];
 static int count, next;
@@ -37,7 +38,7 @@ int testing_add(const char *spec) {
     if (spec[at] == '@') { unsigned a; if (sscanf(spec + at + 1, "%x", &a) != 1) return 0; scripts[count++].at = a; return 1; }
     scripts[count++].at = room;
     for (const char *s = spec + at; *s; s += 2) {
-        if (sscanf(s, "%2x", &b) != 1 || !s[1] || room >= 0xFFFFFF) return 0;
+        if (sscanf(s, "%2x", &b) != 1 || !s[1] || room >= END - 1) return 0;
         uint8_t v = b;
         put(room++, &v, 1);
     }

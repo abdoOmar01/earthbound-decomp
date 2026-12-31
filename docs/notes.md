@@ -62,7 +62,12 @@ People appear when a new row or column of the map comes near (`$C0:255C`, `$C0:2
 removed 64 pixels beyond the picture (`$C0:C6B6`). Hooks move these limits. Sprites at 256 or more have no number on the
 console, so they are collected at `$C0:8D47`. The game knows walls only 64 tiles around, which is why the picture ends at 432 pixels.
 
-Moving backgrounds of battles and menus are repeated; all other pictures end where they did.
+Walls (`$7E:E000`, 64 x 64 tiles) are loaded column by column, `$C0:1558`. The hooks load them 6 columns further out. Blocks of 4
+columns are looked up in a table with 16 places, so the first and the last of 64 columns share one, and up to 3 columns beside the
+new one kept the walls of the place before: in Ness's living room one could not get to the door. Now the block is filled in from the ROM.
+
+Moving backgrounds of battles and menus are repeated. The poster before the title, and the gas station, which is the same picture,
+get sides that the build puts together from parts of it (`config/poster.txt`). All other pictures end where they did.
 
 ## Slowdown
 

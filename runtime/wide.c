@@ -19,7 +19,7 @@ static inline uint32_t rom24(uint32_t a) { const uint8_t *p = rom + rom_offset(a
  * 256 x 320 blocks of 4 x 4 tiles. Areas of 8 x 4 blocks have a tileset; the game shows only those with the one it has loaded. */
 #define BLOCKS_X 256
 #define BLOCKS_Y 320
-enum { TILESET = 0x436E, ARRANGEMENTS = 0x18000 };
+enum { TILESET = 0x436E, ARRANGEMENTS = 0x18000, WALL_SHAPES = 0x1F800, WALLS = 0xE000 };       /* WALLS: 64 x 64 tiles */
 
 /* -1 = another tileset, or outside the world */
 static int block_at(int x, int y) {
@@ -28,6 +28,12 @@ static int block_at(int x, int y) {
     int at = (y >> 3) << 8 | x;
     int high = rom[rom_offset((y & 4 ? 0xD78000 : 0xD75000) + at)] >> (y & 3) * 2 & 3;
     return high << 8 | rom[rom_offset(rom24(0xC42F64 + (y & 7) * 4) + at)];
+}
+
+/* what stands in the way there, as $C0:0D7E looks it up; x, y in tiles */
+static uint8_t wall_at(int x, int y) {
+    int block = block_at(x >> 2, y >> 2);
+    return rom[rom_offset(0xD80000 | (uint16_t)(w16(WALL_SHAPES + 2 * (block < 0 ? 0 : block)) + (y & 3) * 4 + (x & 3)))];
 }
 
 /* the first layer; x, y in tiles */
@@ -96,6 +102,15 @@ static void look_at_map(const ppu_regs_t *r) {
     }
 }
 
+static int poster;                      /* it is in the video memory */
+static void look_at_poster(const ppu_regs_t *r) {
+    poster = r->bgmode == 3 && !memcmp(vram + ((r->bgsc[0] & 0xFC) << 8 & 0x7FFF), poster_map, sizeof poster_map);
+}
+const uint8_t *wide_points(int bg, int x, int y) {
+    if (!poster || bg || (y & 255) >= 226 || x < -POSTER_SIDE || x >= PIC_W + POSTER_SIDE) return NULL;
+    return &poster_sides[y & 255][(x < 0 ? x : x - PIC_W) + POSTER_SIDE];
+}
+
 int wide_tile(const ppu_regs_t *r, int bg, int x, int y) {
     if (view.is_map) {
         if (bg > 1) return -1;
@@ -105,6 +120,7 @@ int wide_tile(const ppu_regs_t *r, int bg, int x, int y) {
         return bg ? tile_above(view.tile[v][u]) : view.tile[v][u];
     }
     /* the moving backgrounds of battles and menus are made to be repeated; everything else is a picture of its own */
+    if (r->bgmode == 3) return poster && bg == 1 ? ppu_map_entry(r, bg, x >> 3, y >> 3) : -1;       /* the snow of a television before the poster */
     int base = r->bgsc[bg] & 0xFC, tiles = r->bgnba[0] | r->bgnba[1] << 8;
     if ((base == 0x58 || base == 0x5C || base == 0x0C) && (tiles == 0x0610 || tiles == 0x3106)) return ppu_map_entry(r, bg, x >> 3, y >> 3);
     /* a town map: its checked border goes on. The first row has nothing else */
@@ -121,11 +137,11 @@ void wide_set_width(int w) {
 
 void wide_line(int row) {
     if (wide_width == PIC_W || wide_unseen) return;
-    if (row == 0) look_at_map(&ppu);
+    if (row == 0) { look_at_map(&ppu); look_at_poster(&ppu); }
     int at = (wide_width - PIC_W) / 2;
     uint32_t *out = wide_fb + row * wide_width;
     ppu_render(row, -at, wide_width - at, out);
-    if (ppu.bgmode == 3)                                /* a picture of 256 colours has nothing behind it */
+    if (ppu.bgmode == 3 && !poster)                         /* a picture of 256 colours has nothing behind it */
         for (int x = 0; x < at; x++) out[x] = out[wide_width - 1 - x] = 0;
     if (!view.is_map) return;
     int v = ((row + 1 + ppu.vofs[0]) >> 3) - view.top + ABOVE;
@@ -152,6 +168,24 @@ void hook_limit_left(void) { cpu.a -= more(); }
 /* walls and blocks: up to 64 tiles from left to right */
 void hook_walls(void) { if (more()) cpu.a += 6; }
 
+/* The game loads walls column by column as the picture moves, and looks up blocks of 4 columns in a table with room for 16. When all 64
+ * columns are used, the first and the last block share a place there, and between the columns that were loaded with the room and the
+ * first new one up to 3 would be left out. So the rest of the new column's block is filled in here. X: first row */
+static void fill_walls(int from, int to) {
+    for (int x = from; x <= to; x++)
+        for (int y = (int16_t)cpu.x, end = y + 64; y < end; y++) wram[WALLS + (y & 63) * 64 + (x & 63)] = wall_at(x, y);
+}
+void hook_walls_right(void) {
+    if (!more()) return;
+    hook_walls();
+    int x = (int16_t)cpu.a;
+    fill_walls(x & ~3, x);
+}
+void hook_walls_left(void) {
+    int x = (int16_t)cpu.a;
+    if (more()) fill_walls(x, x | 3);
+}
+
 /* a place in the picture: as if the sides were not there */
 void hook_place(void) {
     int x = (int16_t)cpu.a, w = more();
@@ -177,10 +211,19 @@ void hook_sprites_shown(void) {
     memcpy(wide_sprites, far[second].s, wide_nsprites * sizeof *wide_sprites);
 }
 
-/* For tools/widecheck.py, after every frame: who came to be in the middle of the picture, and whether its middle is right */
+/* For tools/widecheck.py, after every frame: who came to be in the middle of the picture, whether its middle is right, and
+ * whether the walls that one can see are those of the map */
+static void check_walls(FILE *f) {
+    int left = (int16_t)w16(0x4374), top = (int16_t)w16(0x4376), wrong = 0, first = 0;
+    for (int x = left - more_tiles(); x < left + 32 + more_tiles(); x++)
+        for (int y = top; y < top + 28; y++)
+            if (wram[WALLS + (y & 63) * 64 + (x & 63)] != wall_at(x, y) && !wrong++) first = x;
+    if (wrong) fprintf(f, "walls %ld wrong %d from column %d\n", frame_no, wrong, first - left);
+}
 void wide_check(FILE *f) {
     static uint8_t was[30];
     static int dark = 60;
+    if (!more()) look_at_map(&ppu);                     /* nobody has done that for the original picture */
     if ((wram[0x0D] & 0x8F) != 15 || wram[0x28] || !view.is_map) dark = 60;     /* a new place */
     else if (dark) dark--;
     int w = more();
@@ -191,6 +234,7 @@ void wide_check(FILE *f) {
         was[i] = there;
         if (there && frame_no % 100 == 0) fprintf(f, "there %ld person %d number %04X at %d %d\n", frame_no, i, w16(0x2C9A + i * 2), x, y);
     }
+    if (!dark && frame_no % 20 == 0) check_walls(f);
     for (int row = 0; w && row < PIC_H; row++)
         if (memcmp(framebuffer + row * PIC_W, wide_fb + row * wide_width + w, PIC_W * 4)) { fprintf(f, "middle %ld row %d\n", frame_no, row); break; }
 }

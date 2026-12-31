@@ -72,5 +72,7 @@ def pack(image, text, path, letters=None, longer=None):
         if len(data) > size - ends:
             raise Mistake("%s, %06X: %r has %d letters, there is room for %d" % (path, at | 0xC00000, words, len(data), size - ends))
         old = image.original[at:at + size]
+        if group[at] == "texts" and len(data) == size and 0 in old:      # the code does not count these letters, so it would go on with the next text
+            raise Mistake("%s, %06X: %r has %d letters, there is room for %d and a 0 behind them" % (path, at | 0xC00000, words, len(data), size - 1))
         if data != (old[:old.index(0)] if 0 in old else old):
             image.data[at:at + size] = data + bytes(size - len(data))
