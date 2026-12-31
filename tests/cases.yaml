@@ -1,0 +1,3 @@
+# Runs for tools/regress.py. replay: none = nobody touches the controller
+intro: {frames: 9000}
+new_game: {frames: 18000, replay: new_game.txt}

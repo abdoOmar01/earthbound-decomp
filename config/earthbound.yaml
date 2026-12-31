@@ -1,0 +1,28 @@
+# What tools/disasm.py cannot find out by itself. Addresses are 24-bit, hexadecimal.
+
+# Places where functions begin; /N: widths of the registers there, M * 2 + X (0 = both 16 bits).
+entries: ["008141/3", "008147/0", "008147/1", "008147/2", "008147/3", "00814B/0", "00814B/1", "00814B/2", "00814B/3"]
+
+# Tables of addresses of code. size: bytes per address, step: distance, bank: for 2 bytes,
+# add: what to add to each address.
+pointer_tables: []
+
+# Routines that get the address of code: registers with address and bank.
+code_arguments: {}
+
+# Routines that take their return address because data, not code, stands behind the call.
+data_follows: []
+
+# Entries of the jump table at an instruction, where no comparison before it tells.
+table_sizes: {}
+
+# Ranges that are certainly no code: "C08000-C080FF"
+not_code: []
+
+# C functions called before an instruction, in recompiled and interpreted code: "C08000": hook_x
+hooks: {}
+
+names:
+  "008141": start
+  "008147": vertical_blank
+  "00814B": timer
