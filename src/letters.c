@@ -183,6 +183,7 @@ void print_letter(uint16_t font, uint16_t c) {
         return;
     }
     window_t *w = &WINDOWS[slot_of(current_window)];
+    if (ARABIC && c == C_SPACE && last_letter == C_SPACE && text_begins) return;    /* "his" between two pieces is empty */
     if (line_was_full) {
         if (c == C_SPACE) return;
         w->column = 0;

@@ -21,6 +21,7 @@ extern const uint8_t arabic_pictures_forms[][4], arabic_tiny_forms[][4];       /
 extern const uint8_t feminine_names[];                                          /* each with a 0 behind it, and one more */
 
 /* arabic.c */
+extern int text_begins;
 extern uint32_t text_ahead;                     /* what is printed after this letter stands there; 0 = nothing */
 uint32_t choose_words(uint32_t at);             /* {who:m/f}, {number:one/two/few/many}: -> where the right words are */
 int arabic_width(const uint8_t *c, int n, uint16_t font);

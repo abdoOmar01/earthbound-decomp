@@ -19,6 +19,7 @@ names:
 # Texts in a row: the size of each. Behind most there is no 0: the code knows how long they are.
 texts:
   "C3F11C": [8]                                 # PP Cost:
+  "C3FB2B": [26]
   "C454F2": [3, 13, 16]                         # To | the Front Row | the Back Row
   "C45995": [5]                                 # Call:
   "C45B4D": [35]
@@ -35,3 +36,7 @@ texts:
 scripts:
   - ["EF4E20", "EFA2C9"]                        # what the PSI powers do; battles
   - ["EFA3B6", "EFA6D3"]                        # status, letters for a name
+
+# A menu of the developers, which cannot be reached in the game: tools/arabiccheck.py does not miss it. from, to
+not translated:
+  - ["C58004", "C5B3B0"]
