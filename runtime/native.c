@@ -4,6 +4,7 @@
 #include <string.h>
 #include "native.h"
 #include "runtime.h"
+#include "decomp.h"
 
 int opt_interp;
 int ssp;
@@ -13,6 +14,7 @@ fn_t next_fn;
 #define HASH 0x40000
 static uint32_t hash_at[HASH];
 static fn_t hash_fn[HASH];
+static uint8_t hash_far[HASH];
 static uint8_t some_here[1 << 21];      /* a bit for each address: is there a function or a hook? */
 static int nhooks;
 
@@ -27,6 +29,7 @@ void native_init(void) {
         while (hash_fn[i]) i = (i + 1) & (HASH - 1);
         hash_at[i] = k->at;
         hash_fn[i] = k->fn;
+        hash_far[i] = k->rtl;
         some_here[k->at >> 5] |= 1 << (k->at >> 2 & 7);
         if (++n > HASH * 3 / 4) fatal("raise HASH");
     }
@@ -42,9 +45,15 @@ static fn_t lookup(uint32_t pc) {
     return NULL;
 }
 
+int ends_far(uint32_t at) {
+    for (uint32_t i = slot(at << 2); hash_fn[i]; i = (i + 1) & (HASH - 1))
+        if (hash_at[i] == at << 2) return hash_far[i];
+    fatal("no function is known at %06X", at);
+}
+
 /* ---- calls ---- */
 #define SHADOW 1024
-static struct { uint32_t ret; uint16_t s; } shadow[SHADOW];
+shadow_t shadow[SHADOW];
 
 int enter(uint32_t ret, uint16_t s) {
     if (ssp == SHADOW) fatal("calls are nested too deeply");
@@ -221,7 +230,7 @@ void native_interrupt(uint32_t pc, void (*begin)(void)) {
 
 void native_run(void) {
     setjmp(top_jmp);                    /* a save state was loaded */
-    ssp = 0;
+    ssp = c_depth = 0;
     next_fn = dispatch;
     for (;;) {
         run_trampoline();

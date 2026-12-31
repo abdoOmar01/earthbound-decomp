@@ -9,6 +9,7 @@
 #endif
 #include "snes.h"
 #include "runtime.h"
+#include "decomp.h"
 #include "settings.h"
 #include "wide.h"
 
@@ -21,7 +22,7 @@ int boundary_pending;
 
 /* options */
 static FILE *check_f;
-static int opt_no_fixes, opt_wide, opt_headless, opt_fast, opt_scale, opt_window_w, opt_window_h;
+static int opt_no_stack, opt_verify, opt_no_c, opt_no_fixes, opt_wide, opt_headless, opt_fast, opt_scale, opt_window_w, opt_window_h;
 static long opt_frames = -1, opt_shot_frame = -1, opt_shots_from, opt_save_at = -1;
 static int opt_shot_every;
 static const char *opt_shot_file, *opt_shot_dir, *opt_replay, *opt_sram, *opt_save_file, *opt_load_file, *opt_dump_file, *opt_window_shot, *opt_coverage, *opt_misses, *opt_aspect;
@@ -488,10 +489,14 @@ void frame_complete(void) {
     frame_no++;
     if (trace_file && frame_no == trace_from) cpu_trace = open_output(trace_file, "w");
     if (cpu_trace && frame_no == trace_to) { fclose(cpu_trace); cpu_trace = NULL; }
-    if (ramlog_f)
-        fprintf(ramlog_f, "%ld %08X %08X %llu %08X\n", frame_no, hash_words(wram, sizeof wram), hash_words(sram, sizeof sram),
+    static uint8_t seen[WRAM_SIZE];
+    if (ramlog_f) {
+        memcpy(seen, wram, sizeof seen);
+        if (opt_no_stack) memset(seen + 0x1C00, 0, 0x400);
+        fprintf(ramlog_f, "%ld %08X %08X %llu %08X\n", frame_no, hash_words(seen, sizeof seen), hash_words(sram, sizeof sram),
                 (unsigned long long)cpu_time(),
                 hash_words(framebuffer, sizeof framebuffer) ^ (wide_width > PIC_W && !wide_unseen ? hash_words(wide_fb, wide_width * PIC_H * 4) : 0));
+    }
     if (compare_f && frame_no >= opt_shots_from && (frame_no + 4) % compare_every <= 8) {     /* the format of tools/reference.lua */
         uint32_t h[4] = {frame_no, 1, PIC_W, PIC_H};
         fwrite(h, 4, 4, compare_f);
@@ -529,6 +534,7 @@ void frame_complete(void) {
     next_input();
     boundary_pending = attention = 1;
     if (opt_frames >= 0 && frame_no >= opt_frames) {
+        if (run_mode == RUN_VERIFY && verify_report()) { runtime_shutdown(); exit(3); }
         if (opt_dump_file) dump_memory(opt_dump_file);
         runtime_shutdown();
         exit(0);
@@ -536,6 +542,7 @@ void frame_complete(void) {
 }
 
 void frame_boundary(void) {
+    if (c_depth) { boundary_pending = attention = 1; return; }     /* a save state cannot hold C functions: soon */
     if (load_req) {
         load_req = 0;
         uint8_t *b = state_load_file(quick_save_path);
@@ -569,10 +576,14 @@ static void usage(void) {
             "  --shots-from N      ...starting with frame N\n"
             "  --wav FILE          write the sound to a file\n"
             "  --ramlog FILE       per frame: hashes of the memories, time, hash of the picture (and the wide one)\n"
+            "  --no-stack          leave the stack out of that\n"
             "  --compare FILE K    memory and pictures up to 4 frames around every K-th, for tools/reference.py\n"
             "  --trace FROM-TO FILE  every interpreted instruction in these frames\n"
             "  --watch ADDR,... FILE  per frame: the 16-bit values there\n"
             "  --original          with the slowdown and the missing sprites of the console\n"
+            "  --no-c              with the original code instead of the C functions in src/\n"
+            "  --verify            run both and compare them; the game goes on with the original\n"
+            "  --verify-only NAMES ...only these: f_C44E4D,...\n"
             "  --no-fixes          with the mistakes of the original game\n"
             "  --aspect SHAPE      window, original or W:H (overrides earthbound.ini)\n"
             "  --wide N            headless picture width in pixels, 256 (original) to 432\n"
@@ -610,6 +621,7 @@ int main(int argc, char **argv) {
         else if (IS("--shots", 2)) { opt_shot_dir = argv[++i]; opt_shot_every = atoi(argv[++i]); }
         else if (IS("--shots-from", 1)) opt_shots_from = atol(argv[++i]);
         else if (IS("--wav", 1)) { wav_f = open_output(argv[++i], "wb"); wav_header(wav_f, 0); }
+        else if (IS("--no-stack", 0)) opt_no_stack = 1;
         else if (IS("--ramlog", 1)) ramlog_f = open_output(argv[++i], "w");
         else if (IS("--compare", 2)) { compare_f = open_output(argv[++i], "wb"); compare_every = atoi(argv[++i]); if (compare_every < 1) usage(); }
         else if (IS("--trace", 2)) { if (sscanf(argv[++i], "%ld-%ld", &trace_from, &trace_to) != 2) usage(); trace_file = argv[++i]; }
@@ -630,6 +642,9 @@ int main(int argc, char **argv) {
         else if (IS("--stats", 1)) { stats_f = open_output(argv[++i], "w"); counting_sprites = 1; }
         else if (IS("--text", 1)) { if (!testing_add(argv[++i])) usage(); }
         else if (IS("--check-wide", 1)) check_f = open_output(argv[++i], "w");
+        else if (IS("--verify", 0)) opt_verify = 1;
+        else if (IS("--verify-only", 1)) { opt_verify = 1; verify_only = argv[++i]; }
+        else if (IS("--no-c", 0)) opt_no_c = 1;
         else if (IS("--no-fixes", 0)) opt_no_fixes = 1;
         else if (IS("--dump", 1)) opt_dump_file = argv[++i];
         else if (IS("--pace-log", 1)) pace_log = open_output(argv[++i], "w");
@@ -673,6 +688,7 @@ int main(int argc, char **argv) {
     steady = settings.steady && !opt_original;
     fixes = settings.fixes && !opt_original && !opt_no_fixes;
     fix_defense = settings.fix_defense;
+    run_mode = opt_verify ? RUN_VERIFY : opt_original || opt_no_c ? RUN_ORIGINAL : RUN_C;
     all_sprites = settings.all_sprites && !opt_original;
     apu_silent = opt_headless && !wav_f;
     native_init();

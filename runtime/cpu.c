@@ -6,6 +6,7 @@
 #include "native.h"
 #include "runtime.h"
 #include "wide.h"
+#include "decomp.h"
 
 regs_t cpu;
 uint8_t wram[WRAM_SIZE], sram[SRAM_SIZE];
@@ -47,7 +48,7 @@ int scan_line(void) { return io.line; }
 int scan_dot(void) { return (int)(clk - io.line_start) / 4; }
 
 /* what between() looks at */
-static void look(void) { attention = io.nmi_pending || io.irq_flag || boundary_pending; }
+static void look(void) { attention = !suspended && (io.nmi_pending || io.irq_flag || boundary_pending); }
 
 /* ---- memory ---- */
 static uint8_t dma_register(uint16_t a) {
@@ -87,6 +88,7 @@ static void set_dma_register(uint16_t a, uint8_t v) {
 }
 
 static void find_event(void) {
+    if (suspended) return;
     event_at = io.line_start + (io.in_hblank ? LINE_CLOCKS : H_BLANK);
     if (io.irq_at < event_at) event_at = io.irq_at;
 }
@@ -240,6 +242,7 @@ static int hold(void) {
 }
 
 static void events(void) {
+    if (suspended) trial_failed();          /* it takes too long, or waits */
     while (clk >= event_at) {
         if (io.irq_at <= event_at) {
             io.irq_flag = attention = 1;
@@ -465,6 +468,14 @@ void cpu_reset(void) {
     R.e = R.fi = R.fm = R.fx = 1;
     R.s = 0x1FF;
     R.pc = rom[0xFFFC] | rom[0xFFFD] << 8;
+}
+
+/* for trial runs, see decomp.c */
+#define TRIAL_CLOCKS (20 * LINES * LINE_CLOCKS)
+size_t cpu_trial_state(uint8_t *buf, int save) { return cpu_state(buf, save); }
+void cpu_trial_begin(void) {
+    attention = 0;
+    event_at = clk + TRIAL_CLOCKS;
 }
 
 size_t cpu_state(uint8_t *buf, int save) {

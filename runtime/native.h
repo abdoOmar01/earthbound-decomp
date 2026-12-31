@@ -28,12 +28,15 @@
 #include "snes.h"
 
 typedef void (*fn_t)(void);
-typedef struct { uint32_t at; fn_t fn; } known_t;       /* address * 4 + M * 2 + X */
+typedef struct { uint32_t at; fn_t fn; int rtl; } known_t;      /* address * 4 + M * 2 + X; ends with RTL */
 extern const known_t known_functions[];                 /* gen/dispatch.c, ends with fn = NULL */
 typedef struct { uint32_t at; fn_t fn; } hook_t;
 extern const hook_t hook_table[];                       /* C functions called before an instruction */
 
+typedef struct { uint32_t ret; uint16_t s; } shadow_t;
+extern shadow_t shadow[];
 extern int ssp;
+int ends_far(uint32_t at);              /* does the known function there end with RTL? */
 extern fn_t next_fn;                    /* a jump that is still to be done */
 
 void insn(uint32_t pc, int size);

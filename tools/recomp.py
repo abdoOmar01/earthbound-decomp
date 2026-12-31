@@ -43,11 +43,24 @@ class GenFile(io.StringIO):
         return super().__exit__(kind, *rest)
 
 
+def c_functions():
+    """{address: name} of the functions in src/"""
+    out = {}
+    for path in glob.glob(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "*.c")):
+        with open(path, encoding="utf-8") as f:
+            for n in re.findall(r"^ENTRY\((f_([0-9A-F]{6}))\b", f.read(), re.M):
+                if int(n[1], 16) in out:
+                    raise SystemExit("%s is written twice" % n[0])
+                out[int(n[1], 16)] = n[0]
+    return out
+
+
 class Generator:
     def __init__(self, an):
         self.an = an
         self.hooks = an.cfg["hooks"]
         self.names = an.cfg["names"]
+        self.in_c = c_functions()       # hand-written in src/
         # a function whose first byte is no code is left out
         self.known = {e for e in an.bodies if an.insns[e] is not None and an.insns[e].op not in LEFT_OUT}
         self.used = set()
@@ -91,13 +104,42 @@ class Generator:
         text = []
         nice = self.names.get(entry[0])
         text.append("/* %s%s */" % (nice + ": " if nice else "", an.origin[entry]))
-        text.append("void %s(void) {" % name(entry))
+        c = self.in_c.get(entry[0])
+        if c:
+            ends = {(an.insns[n].op, n[1]) for n in body if an.insns[n] and an.insns[n].op in (0x60, 0x6B)} or self.ends(entry)
+            inside = [n[0] for n in body if n[0] in self.hooks]
+            if len(ends) != 1 or inside:
+                raise SystemExit("%s cannot be replaced by C: ends %s, hooks at %s" % (c, sorted(ends), ["%06X" % h for h in inside]))
+            op, mx = ends.pop()
+            text.append("static void original_%s(void);" % name(entry))
+            text.append("void %s(void) { decompiled(&%s_entry, 0x%06X, %d, original_%s); }" % (name(entry), c, entry[0], (op == 0x6B) + 2 * mx, name(entry)))
+            text.append("static void original_%s(void) {" % name(entry))
+        else:
+            text.append("void %s(void) {" % name(entry))
         for l, line in out:
             if l in targets:
                 text.append("%s:" % l)
             text.append(line)
         text.append("}\n")
         return "\n".join(text)
+
+    def ends(self, entry, seen=None):
+        """{(RTS or RTL, widths)} of a function, also behind jumps to others"""
+        an, seen, out = self.an, seen if seen is not None else set(), set()
+        if entry in seen or entry not in an.bodies:
+            return out
+        seen.add(entry)
+        for n in an.bodies[entry]:
+            ins = an.insns[n]
+            if ins is None:
+                continue
+            if ins.op in (0x60, 0x6B, 0x40):
+                out.add((ins.op, n[1]))
+            else:
+                for t in an.next.get(n, ()):
+                    if t not in an.bodies[entry]:
+                        out |= self.ends(t, seen)
+        return out
 
     def insn(self, node, ins, go):
         """-> C code, the node that follows (None: it does not go on)"""
@@ -177,6 +219,9 @@ def main():
     os.makedirs(out, exist_ok=True)
     an = Analyzer().run()
     gen = Generator(an)
+    unknown = set(gen.in_c) - {e[0] for e in gen.known}
+    if unknown:
+        raise SystemExit("no functions begin at " + ", ".join("%06X" % a for a in sorted(unknown)))
     files = collections.defaultdict(list)
     for e in sorted(gen.known):
         files["code_%02X_%d.c" % (e[0] >> 16, e[0] >> 13 & 7)].append(e)
@@ -184,7 +229,8 @@ def main():
         gen.used = set(entries)
         code = [gen.function(e) for e in entries]
         with GenFile(os.path.join(out, file)) as f:
-            f.write(HEAD + '#include "native.h"\n\n')
+            f.write(HEAD + '#include "decomp.h"\n\n')
+            f.write("".join("extern const entry_t %s_entry;\n" % n for n in sorted({gen.in_c[e[0]] for e in entries if e[0] in gen.in_c})))
             f.write("".join("void %s(void);\n" % name(e) for e in sorted(gen.used)))
             f.write("".join("void %s(void);\n" % h for h in sorted(set(gen.hooks.values()))) + "\n")
             f.write("\n".join(code))
@@ -193,7 +239,7 @@ def main():
         f.write("".join("void %s(void);\n" % name(e) for e in sorted(gen.known)))
         f.write("".join("void %s(void);\n" % h for h in sorted(set(gen.hooks.values()))))
         f.write("\nconst known_t known_functions[] = {\n")
-        f.write("".join("    {0x%06X * 4 + %d, %s},\n" % (e[0], e[1], name(e)) for e in sorted(gen.known)))
+        f.write("".join("    {0x%06X * 4 + %d, %s, %d},\n" % (e[0], e[1], name(e), any(op == 0x6B for op, _ in gen.ends(e))) for e in sorted(gen.known)))
         f.write("    {0, 0}\n};\nconst hook_t hook_table[] = {\n")
         f.write("".join("    {0x%06X, %s},\n" % h for h in sorted(gen.hooks.items())) + "    {0, 0}\n};\n")
     write_ops(os.path.join(out, "ops.inc"))

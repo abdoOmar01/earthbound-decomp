@@ -42,6 +42,16 @@ size_t ppu_state(uint8_t *buf, int save) {
     return o;
 }
 
+size_t ppu_trial_state(uint8_t *buf, int save) {        /* without the picture: decomp.c */
+    size_t o = 0;
+    STATE_FIELD(buf, o, save, ppu);
+    STATE_FIELD(buf, o, save, io);
+    STATE_FIELD(buf, o, save, vram);
+    STATE_FIELD(buf, o, save, cgram);
+    STATE_FIELD(buf, o, save, oam);
+    return o;
+}
+
 /* ---- registers ---- */
 static uint16_t vram_at(void) {
     uint16_t a = io.vram_address;

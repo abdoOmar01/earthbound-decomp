@@ -31,8 +31,9 @@ file(TO_CMAKE_PATH "${FOUND_ROM}" ROM)
 
 # The game's code as C. Made here and not by a build rule, because its files are only known then.
 set(GEN "${CMAKE_SOURCE_DIR}/gen" CACHE PATH "Folder for the generated code")
+file(GLOB C_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.c)     # readable C in place of recompiled functions
 file(GLOB COVERAGE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tests/coverage*.txt)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${COVERAGE_FILES} ${ROM}
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${COVERAGE_FILES} ${C_FILES} ${ROM}
   ${CMAKE_SOURCE_DIR}/config/earthbound.yaml ${CMAKE_SOURCE_DIR}/tools/recomp.py ${CMAKE_SOURCE_DIR}/tools/disasm.py
   ${CMAKE_SOURCE_DIR}/tools/m65816.py ${CMAKE_SOURCE_DIR}/tools/rom.py)
 execute_process(COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/recomp.py ${GEN}
@@ -45,9 +46,9 @@ include(${GEN}/files.cmake)
 set_source_files_properties(${GEN_SOURCES} PROPERTIES COMPILE_OPTIONS "-O1;-Wno-unused-label")
 
 add_executable(earthbound
-  runtime/main.c runtime/cpu.c runtime/native.c runtime/ppu.c runtime/wide.c runtime/sound.c runtime/state.c runtime/settings.c runtime/testing.c runtime/fixes.c
+  runtime/main.c runtime/cpu.c runtime/native.c runtime/ppu.c runtime/wide.c runtime/sound.c runtime/state.c runtime/settings.c runtime/testing.c runtime/fixes.c runtime/decomp.c ${C_FILES}
   runtime/apu/spc.c runtime/apu/dsp.c runtime/rom.S ${GEN_SOURCES})
-target_include_directories(earthbound PRIVATE runtime ${SDL2_INCLUDE_DIRS})
+target_include_directories(earthbound PRIVATE runtime src ${SDL2_INCLUDE_DIRS})
 target_compile_options(earthbound PRIVATE "$<$<COMPILE_LANGUAGE:C>:-Wall;-Wno-unused-function>")
 set_source_files_properties(runtime/rom.S PROPERTIES COMPILE_DEFINITIONS "ROM_FILE=\"${ROM}\"" OBJECT_DEPENDS "${ROM}")
 
