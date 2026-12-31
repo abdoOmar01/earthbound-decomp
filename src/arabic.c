@@ -284,12 +284,30 @@ void hook_box_name(void) {              /* a hero's name in the boxes of a battl
 void hook_sign_tiles(void) { if (ARABIC) cpu.x = 0x4C0; }      /* bytes; config/arabic_pictures.txt uses tiles 4A and 4B */
 void hook_box_width(void) { cpu.a = 4; }                /* all of the 4 tiles are shown */
 
+/* "Paula's mother": the game puts the word behind the name, here it stands before it */
+static int turn_family(uint8_t *c, int n) {
+    for (int hero = 1; hero <= 4; hero++)               /* just a name; one may be the beginning of another */
+        if (strnlen((char *)wram + HERO(hero), 5) == n && !memcmp(c, wram + HERO(hero), n)) return n;
+    for (int hero = 1; hero <= 4; hero++) {
+        int length = strnlen((char *)wram + HERO(hero), 5);
+        if (!length || length >= n || n > 24 || memcmp(c, wram + HERO(hero), length)) continue;
+        uint8_t name[5];
+        memcpy(name, c, length);
+        memmove(c, c + length, n - length);
+        while (n > length && c[n - length - 1] == C_SPACE) n--;
+        c[n - length] = C_SPACE;
+        memcpy(c + n - length + 1, name, length);
+        return n + 1;
+    }
+    return n;
+}
+
 void hook_cast_name(void) {             /* D + 2: place of the name, D + $26: columns; the pen is where it begins */
     uint16_t at = WORD(cpu.d + 2);
     if (!BYTE(at)) return;
     uint8_t c[32];
     drawn_t line[MOST_PIECES];
-    int pieces = lay_out(c, name_at(0x7E0000 | at, c, 32), NORMAL_FONT, line);
+    int pieces = lay_out(c, turn_family(c, name_at(0x7E0000 | at, c, 24)), NORMAL_FONT, line);
     strip_x = pen_x;
     draw_line(line, pieces, 0, put_in_strip);
     WORD(cpu.d + 2) = at + strlen((char *)wram + at);
@@ -301,6 +319,59 @@ void hook_credits_name(void) {          /* D + $1B: place, D + 2: columns, D + $
     name_in_strip(0x7E0000 | at, NORMAL_FONT, 8 * WORD(cpu.d + 2));
     WORD(cpu.d + 0x19) = WORD(cpu.d + 2);
     WORD(cpu.d + 2) = 0;
+}
+
+/* ---- the staff ----
+ * The lines come up from below. The game's letters for them are tiles; Arabic words get tiles of their own, 16 for a line of
+ * tiles, and 8 such rows take turns, as no more are on the screen. The names of the people stay as they are. */
+enum { STAFF_TILES = 0x100, STAFF_ROW = 16, STAFF_BUFFER = 0x3492, STAFF_TURN = 0xB510 };
+static int staff_color;                 /* 1: color 1, 0x100: color 2 */
+static void put_staff(int x, uint32_t bits) {
+    x += strip_x;
+    if (x < 0 || x >= 8 * STAFF_ROW) return;
+    for (int y = 0; y < 16; y++)
+        if (bits >> y & 1) WORD(STAFF_BUFFER + y / 8 * 16 * STAFF_ROW + x / 8 * 16 + y % 8 * 2) |= staff_color * (0x80 >> (x & 7));
+}
+static void put_staff_bold(int x, uint32_t bits) { put_staff(x, bits); put_staff(x + 1, bits); }
+
+/* rows: 1 or 2 lines of tiles, whose places in the tile map are at D + $17 and D + $0A. -> columns */
+static int staff_line(uint32_t at, int rows, uint16_t look) {
+    uint8_t c[40];
+    drawn_t line[MOST_PIECES];
+    int n = name_at(at, c, 40), underline = n == 1 && c[0] == '-' + 0x30;
+    int pieces = lay_out(c, n, rows == 1 ? TINY_FONT : NORMAL_FONT, line), width = underline ? 56 : width_of_line(line, pieces) + rows - 1;
+    int columns = (width + 7) / 8;
+    if (columns > STAFF_ROW) columns = STAFF_ROW;
+    memset(wram + STAFF_BUFFER, 0, 32 * STAFF_ROW);
+    staff_color = rows == 1 ? 0x100 : 1;
+    strip_x = (8 * columns - width) / 2;
+    if (underline) for (int x = 0; x < width; x++) put_staff(x, 1);
+    else draw_line(line, pieces, 0, rows == 1 ? put_staff : put_staff_bold);
+    for (int r = 0; r < rows; r++) {
+        int tile = STAFF_TILES + STAFF_ROW * (BYTE(STAFF_TURN)++ & 7);
+        copy_to_picture(0x6000 + 8 * tile, STAFF_BUFFER + 16 * STAFF_ROW * r, 16 * columns);
+        for (int x = 0; x < columns; x++) WORD(WORD(cpu.d + (r ? 0x0A : 0x17)) + 2 * x) = look | (tile + x);
+    }
+    return columns;
+}
+
+static int staff_text(int rows, uint16_t look) {        /* D + $1B: place in the text, D + 2: columns so far */
+    uint32_t at = WORD(cpu.d + 0x1B) | BYTE(cpu.d + 0x1D) << 16, to = follow(at);
+    if (WORD(cpu.d + 2) || to == at) return 0;
+    int columns = staff_line(to, rows, look);
+    while (mem_peek(at)) at++;
+    WORD(cpu.d + 0x1B) = at;                            /* the loop finds the end */
+    return WORD(cpu.d + 2) = columns;
+}
+void hook_staff_heading(void) { staff_text(1, 0x2000); }
+void hook_staff_title(void) {
+    int columns = staff_text(2, 0x2400);
+    if (columns) WORD(cpu.d + 0x1F) = columns;
+}
+void hook_staff_player(void) {          /* the player's name, the last line */
+    if (WORD(cpu.d + 0x1F) || !BYTE(PLAYER_NAME)) return;
+    WORD(cpu.d + 0x1F) = staff_line(0x7E0000 | PLAYER_NAME, 2, 0x2400);
+    cpu.y = PLAYER_NAME + strnlen((char *)wram + PLAYER_NAME, 24);
 }
 
 /* one line of a text over the picture: up to a sign that is no letter. 8 n = name of a hero */
@@ -503,6 +574,9 @@ void hook_sign_tiles(void) { if (ARABIC) cpu.x = 0x4C0; }      /* bytes; config/
 void hook_box_width(void) {}
 void hook_cast_name(void) {}
 void hook_credits_name(void) {}
+void hook_staff_heading(void) {}
+void hook_staff_title(void) {}
+void hook_staff_player(void) {}
 void hook_story_text(void) {}
 void hook_place_text(void) {}
 void hook_wall_text(void) {}

@@ -3,6 +3,7 @@
 # block ADDRESS BITS             a packed picture in the ROM, and its bits for one point: 2 or 4. 16 tiles stand in a row
 # == TILE COLUMNS ROWS [mirrored]   these tiles of it; 'mirrored' for what stands in a window, because windows are
 #                                shown as in a mirror
+# == cells NUMBER COLUMNS        cells of two tiles, one above the other, as in the cast at the end of the game
 # screen ADDRESS BITS MAP TILES  a packed picture that has a tile map: where in it the map and the tiles begin
 # == COLUMN ROW COLUMNS ROWS     a part of it
 #
@@ -13,6 +14,7 @@
 # low X Y COLOR WORDS            the same with 7 lines in place of 8
 # lined X Y COLOR LINE WORDS     with a line around it
 # large X Y COLOR SHADOW WORDS   twice as large
+# text X Y COLOR WORDS           letters of config/arabic_font.txt, 16 lines; saturn: the same in Mr. Saturn's hand
 #
 # byte ADDRESS NUMBER...         bytes of the ROM that say which tiles are shown
 
@@ -299,3 +301,143 @@ lined 0-32 17 C 3 لومين
 erase 0 8 32 17 3 C
 lined 0-32 8 C 3 نبع
 lined 0-32 17 C 3 النار
+
+# ---- the cast ----
+# In this picture cells of 8 x 16 points stand one behind the other. The table at $E1:2EFA says where a name begins (plus $30)
+# and how many cells it has. Some have other sizes here:
+byte E12F0F 5E 00 04
+byte E12F12 62 00 08
+byte E12F2D A6 00 06
+byte E12F30 AC 00 0A
+byte E12F6F 54 01 07
+byte E12F72 5B 01 09
+block E1D835 2
+== cells 0 8
+fill 0 0 64 16 0
+text 0-64 0 1 بيكي مينش
+== cells 8 8
+fill 0 0 64 16 0
+text 0-64 0 1 لاردنا مينش
+== cells 10 8
+fill 0 0 64 16 0
+text 0-64 0 1 ألويسيوس
+== cells 18 8
+fill 0 0 64 16 0
+text 0-64 0 1 بوكي مينش
+== cells 20 6
+fill 0 0 48 16 0
+text 0-48 0 1 بز بز
+== cells 26 8
+fill 0 0 64 16 0
+text 0-64 0 1 لاير إكس
+== cells 2E 4
+fill 0 0 32 16 0
+text 0-32 0 1 فرانك
+== cells 32 8
+fill 0 0 64 16 0
+text 0-64 0 1 عصابة القرش
+== cells 3A 6
+fill 0 0 48 16 0
+text 0-48 0 1 بيركل
+== cells 40 8
+fill 0 0 64 16 0
+text 0-64 0 1 سترونغ
+== cells 48 10
+fill 0 0 80 16 0
+text 0-80 0 1 شرطة أونيت
+== cells 66 6
+fill 0 0 48 16 0
+text 0-48 0 1 أبل كيد
+== cells 6C 4
+fill 0 0 32 16 0
+text 0-32 0 1 الفأر
+== cells 70 6
+fill 0 0 48 16 0
+text 0-48 0 1 أورانج كيد
+== cells 76 6
+fill 0 0 48 16 0
+text 0-48 0 1 إيفردريد
+== cells 7C 10
+fill 0 0 80 16 0
+text 0-80 0 1 الهاربون الخمسة
+== cells 86 10
+fill 0 0 80 16 0
+text 0-80 0 1 جماعة هابي هابي
+== cells 90 6
+fill 0 0 48 16 0
+text 0-48 0 1 كاربينتر
+== cells 96 8
+fill 0 0 64 16 0
+text 0-64 0 1 قرد الفقاعة
+== cells 9E 4
+fill 0 0 32 16 0
+text 0-32 0 1 توني
+== cells A2 6
+fill 0 0 48 16 0
+text 0-48 0 1 ماكسويل
+== cells A8 4
+fill 0 0 32 16 0
+text 0-32 0 1 تيسي
+== cells AC 12
+fill 0 0 96 16 0
+text 0-96 0 1 نادي مراقبي تيسي
+== cells B8 6
+fill 0 0 48 16 0
+text 0-48 0 1 بريك رود
+== cells BE 8
+fill 0 0 64 16 0
+text 0-64 0 1 أندوناتس
+== cells C6 6
+fill 0 0 48 16 0
+text 0-48 0 1 السيد زحل
+== cells CC 8
+fill 0 0 64 16 0
+text 0-64 0 1 السيد جشاء
+== cells D4 10
+fill 0 0 80 16 0
+text 0-80 0 1 جورج مونتاغيو
+== cells DE 10
+fill 0 0 80 16 0
+text 0-80 0 1 جيراردو مونتاغيو
+== cells E8 8
+fill 0 0 64 16 0
+text 0-64 0 1 تالاه راما
+== cells F0 12
+fill 0 0 96 16 0
+text 0-96 0 1 مونوتولي
+== cells FC 4
+fill 0 0 32 16 0
+text 0-32 0 1 فينوس
+== cells 100 8
+fill 0 0 64 16 0
+text 0-64 0 1 معلم النجوم
+== cells 114 8
+fill 0 0 64 16 0
+text 0-64 0 1 رجل المتاهة
+== cells 11C 8
+fill 0 0 64 16 0
+text 0-64 0 1 المحارب النبيل
+== cells 124 7
+fill 0 0 56 16 0
+text 0-56 0 1 قبيلة تندا
+== cells 12B 9
+fill 0 0 72 16 0
+text 0-72 0 1 الرجال الطائرون
+== cells 134 2
+fill 0 0 16 16 0
+text 0-16 0 1 أبي
+== cells 136 4
+fill 0 0 32 16 0
+text 0-32 0 1 تريسي
+== cells 13C 4
+fill 0 0 32 16 0
+text 0-32 0 1 أمي
+
+# CAST and Mr. Saturn's own handwriting
+block E1D6E1 2
+== cells 0 4
+fill 0 0 32 16 0
+text 0-32 0 2 الأبطال
+== cells 10 12
+fill 0 0 96 16 0
+saturn 0-96 0 1 السيد زحل

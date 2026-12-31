@@ -44,7 +44,7 @@ void hook_text(void) {
 void hook_letter(void) {
     if (ARABIC) text_ahead = script_place;
 }
-enum { PLAYER_NAME = 0x9801 };
+
 void hook_single_letter(void) {         /* the letters of the player's name are printed one by one: join them, too */
     if (!ARABIC || current_window == NONE) return;
     int n = WINDOWS[slot_of(current_window)].counter;

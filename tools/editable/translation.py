@@ -220,6 +220,17 @@ def pack_story(image):
         image.moves.append((at | 0xC00000, image.add(bytes(data) + b"\0")))
 
 
+def pack_credits(image):
+    """credits.txt: ADDRESS words; 0 = end"""
+    for n, line in enumerate(without_marks(read("credits.txt")).split("\n"), 1):
+        if line.strip() and line[0] != "#":
+            at, words = line.split(" ", 1)
+            try:
+                image.moves.append((int(at, 16), image.add(script.encode(words.strip(), LETTERS) + b"\0")))
+            except ValueError as e:
+                raise Mistake("credits.txt, line %d: %s" % (n, e))
+
+
 def pack(rom):
     from assets import Image
     image, s = Image(rom), script.Script(rom)
@@ -246,6 +257,7 @@ def pack(rom):
     if mistakes:
         raise Mistake("\n".join(mistakes[:40]))
     pack_story(image)
+    pack_credits(image)
     arabic_pictures.pack(image)
     names.pack(image, without_marks(read("names.txt")), "names.txt", LETTERS,
                lambda group, data: bytes([JUMP_CODE]) + image.add(data + b"\0").to_bytes(3, "little") if group == "item commands" else None)

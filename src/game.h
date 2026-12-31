@@ -67,6 +67,7 @@ _Static_assert(sizeof(option_t) == 45, "option_t");
 typedef struct __attribute__((packed)) { uint32_t widths, pictures; uint16_t size, height; } font_t;    /* ROM, $C3:F054 */
 #define FIRST_LETTER 0x50
 enum { NORMAL_FONT, SATURN_FONT, BATTLE_FONT, TINY_FONT, LARGE_FONT };
+enum { PLAYER_NAME = 0x9801 };                          /* 24 letters at most */
 enum { C_BLANK = 0x20, C_CURSOR = 0x21, C_CURSOR_2 = 0x22, C_CENTS = 0x24, C_BULLET = 0x2F, C_SPACE = 0x50, C_AT = 0x70 };
 #define EMPTY_TILE 0x40
 #define MIRRORED 0x4000                 /* a tile in a tile map */

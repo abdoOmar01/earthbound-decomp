@@ -9,9 +9,10 @@ SIGNS = {".": 0, ":": 1, "o": 2, "#": 3}
 
 
 # ---- words from the small letters ----
-def small(text):
+def small(text, letters=None):
     """-> 8 rows of 0 and 1"""
-    letters, rows = arabic.read_tiny(), [[] for _ in range(8)]
+    letters = letters or arabic.read_tiny()
+    rows = [[] for _ in next(iter(letters.values()))]
     for word in reversed(text.split()):
         if rows[0]:
             rows = [r + [0, 0, 0] for r in rows]
@@ -20,6 +21,17 @@ def small(text):
             rows = [r + list(l) + space for r, l in zip(rows, letters[what, form])]
     ink = [x for x in range(len(rows[0])) if any(r[x] for r in rows)]
     return [r[ink[0]:ink[-1] + 1] for r in rows]
+
+
+def normal(text):
+    """16 rows, the letters of the texts"""
+    return small(text, arabic.letters())
+
+
+def wavy(text):
+    """Mr. Saturn's handwriting, as in src/arabic.c"""
+    up, g = [0, 0, 1, 1, 2, 2, 2, 1, 1, 0, 0, -1, -1, -2, -2, -2, -1, -1], normal(text)
+    return [[g[y + up[x % 18]][x] if 0 <= y + up[x % 18] < 16 else 0 for x in range(len(g[0]))] for y in range(16)]
 
 
 def low(text):
@@ -95,8 +107,9 @@ def command(picture, words):
                     picture[y][x] = min(((v - y) ** 2 + (u - x) ** 2, c) for v, r in enumerate(old) for u, c in enumerate(r) if c not in gone)[1]
     elif name == "small":
         write(picture, small(" ".join(w[3:])), w[0], int(w[1]), color(w[2]))
-    elif name == "low":
-        write(picture, low(" ".join(w[3:])), w[0], int(w[1]), color(w[2]))
+    elif name in ("low", "text", "saturn"):
+        rows = {"low": low, "text": normal, "saturn": wavy}[name](" ".join(w[3:]))
+        write(picture, rows, w[0], int(w[1]), color(w[2]))
     elif name == "lined":
         write(picture, small(" ".join(w[4:])), w[0], int(w[1]), color(w[2]), line=color(w[3]))
     elif name == "large":
@@ -127,9 +140,14 @@ class Block:
         self.data = bytearray(graphics.unpack(rom, self.at)[0])
 
     def begin(self, words):
-        tile, columns, rows = int(words[0], 16), int(words[1]), int(words[2])
-        self.mirrored = "mirrored" in words[3:]
-        self.places = [[(tile + 16 * y + x) * 8 * self.bits for x in range(columns)] for y in range(rows)]
+        self.mirrored = "mirrored" in words
+        if words[0] == "cells":                 # two tiles high; behind the last one of a row comes the first one of the next
+            cells = range(int(words[1], 16), int(words[1], 16) + int(words[2]))
+            tiles = [[(c & ~15) * 2 + (c & 15) + 16 * y for c in cells] for y in range(2)]
+        else:
+            tile, columns, rows = int(words[0], 16), int(words[1]), int(words[2])
+            tiles = [[tile + 16 * y + x for x in range(columns)] for y in range(rows)]
+        self.places = [[t * 8 * self.bits for t in row] for row in tiles]
         lines = []
         for row in self.places:
             tiles = [get_tile(self.data, at, self.bits) for at in row]

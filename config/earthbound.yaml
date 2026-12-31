@@ -99,6 +99,9 @@ hooks:
   "C205A5": hook_box_width
   "C4E6B8": hook_cast_name
   "C4EE3A": hook_credits_name
+  "C0F531": hook_staff_heading
+  "C0F5D1": hook_staff_title
+  "C0F795": hook_staff_player
   "C49DD6": hook_story_text
   "C49F04": hook_place_text
   "C48A50": hook_wall_text
