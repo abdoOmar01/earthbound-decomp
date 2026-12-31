@@ -188,6 +188,12 @@ static drawn_t latin_piece(uint8_t c, uint16_t font) {
     return d;
 }
 
+static uint8_t partner(uint8_t c) {                     /* the other bracket of the pair */
+    static const char pairs[] = "()<>[]";
+    const char *at = turns(c) ? strchr(pairs, c - 0x30) : NULL;
+    return at ? pairs[(at - pairs) ^ 1] + 0x30 : c;
+}
+
 /* c: n letters. -> number of pieces, in the order they are read */
 static int lay_out(const uint8_t *c, int n, uint16_t font, drawn_t *line) {
     int pieces = 0, before = 0, tiny = font == TINY_FONT;
@@ -206,7 +212,7 @@ static int lay_out(const uint8_t *c, int n, uint16_t font, drawn_t *line) {
             line[pieces] = (drawn_t){*p.arabic, !before};
             if (tiny) memset(line[pieces].picture.rows + 8, 0, 16);
             pieces++;
-        } else line[pieces++] = latin_piece(p.latin, font);
+        } else line[pieces++] = latin_piece(partner(p.latin), font);
     }
     return pieces;
 }
