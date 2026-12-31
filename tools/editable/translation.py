@@ -14,11 +14,12 @@ script/*.txt    What people say. One line for each message:
                   {$}               the number with the right word for dollars
                   ~                 the next pause of the original, | a new line
                 A line "ADDRESS = text" is taken as it is written, with \\n for a new line.
+credits.txt     the headings of the staff at the end; the names of people stay as they are
 names.txt       as assets/names.txt, but it may leave out what never appears
 story.txt       texts over the picture and on a wall, line by line; . is an empty line
 feminine.txt    names of enemies that are feminine, one in each line
 
-All texts must be there, see tools/checks/arabic.py. #  begins a comment."""
+All texts must be there, see tools/arabiccheck.py. Pictures are in config/arabic_*.txt. #  begins a comment."""
 import os
 import re
 
@@ -37,7 +38,7 @@ STRONG = re.compile(r"\{(?:ask|wait|prompt|erase|newline)\}|@|\n\n")
 TOKEN = re.compile(r"\{([^{}:]*)\}")
 CHOICE = re.compile(r"\{(\w+):([^{}]*)\}")
 
-WINDOWS = {0x03: (1, 1, 7, 10)}         # column, row, width, height of a window that needs more room (at $C3:E250)
+WINDOWS = {0x00: (1, 1, 14, 8), 0x03: (1, 1, 7, 10)}           # column, row, width, height of windows that need more room (at $C3:E250)
 
 LETTERS = {v: k for k, v in ENGLISH.items() if not v.isalpha() or v in "αβγΣΩ" or v.isascii()}
 LETTERS.update(arabic.CODES)

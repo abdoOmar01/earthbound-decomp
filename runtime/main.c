@@ -570,7 +570,7 @@ static void usage(void) {
             "  --window-shot FILE  save the window contents at the last frame (needs --frames)\n"
             "  --replay FILE       play inputs (lines: <frames> <buttons BYsSUDLRAXlr or .>[/second player])\n"
             "  --record FILE       record inputs\n"
-            "  --sram FILE         battery save (default: earthbound.srm next to the exe; none if headless)\n"
+            "  --sram FILE         battery save (default: " NAME ".srm next to the exe; none if headless)\n"
             "  --shot N FILE       BMP of frame N\n"
             "  --shots DIR K       BMP of every K-th frame\n"
             "  --shots-from N      ...starting with frame N\n"

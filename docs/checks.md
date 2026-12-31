@@ -16,6 +16,7 @@ python tools/bugcheck.py        # shows each mistake of the original game, and t
 python tools/verify.py          # the C functions in src/ against the original ones, call by call; an eighth, --all: all
 python tools/assets.py check    # texts, names and letters as files and back: the same ROM
 python tools/textcheck.py       # do moved texts look the same? Builds a second version; a twelfth, --part 0 to 11
+python tools/arabiccheck.py     # the Arabic texts against the original ones; needs translation/ar
 python tools/reference.py       # memory and pictures against Mesen 2
 ```
 

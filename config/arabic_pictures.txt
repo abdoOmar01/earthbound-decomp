@@ -20,9 +20,6 @@
 #
 # byte ADDRESS NUMBER...         bytes of the ROM that say which tiles are shown
 
-# the first menu: 14 columns in place of 13, or the end of its longest word is missing
-byte C3E254 0E
-
 block E00000 2
 
 # a very strong hit

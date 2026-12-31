@@ -11,10 +11,11 @@ Better than on the console:
 - Full screen and a truly wide picture, up to about 2:1. The sides show what is there on the map, with the people in it.
 - No slowdown when much happens at once, and no sprites that flicker or vanish.
 - Quick saves, gamepads, and keys of your choice.
+- An [Arabic version](docs/arabic.md), with everything from right to left, up to the signs on the houses.
 - Real mistakes of the game are corrected, tricks that players like are not: [`docs/bugs.md`](docs/bugs.md).
 
 > **State of the project:** the game runs, and every place and battle was visited by the tests, but nobody has played it
-> from beginning to end yet. An Arabic version is being worked on.
+> from beginning to end yet, neither in English nor in Arabic.
 
 ## Building
 
