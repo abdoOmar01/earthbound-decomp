@@ -171,13 +171,13 @@ static void print_number(uint32_t number) {
     for (int i = n - 1; i >= 0; i--) print(BYTE(DIGITS_END - i) + LETTER_0);
 }
 
-/* "$", the number and the sign for cents, at the end of the line */
+/* "$", the number and the sign for cents, at the end of the line; the next text goes on where it was */
 static void print_money(uint32_t money) {
     if (current_window == NONE) return;
     uint8_t before = BYTE(0x5E75), c[9] = {'$' + 0x30};
     BYTE(0x5E75) = 0;
     window_t *w = &WINDOWS[slot_of(current_window)];
-    int n = digits(money), row = w->row;
+    int n = digits(money), row = w->row, before_column = w->column;
     for (int i = 0; i < n; i++) c[1 + i] = BYTE(DIGITS_END + 1 - n + i) + LETTER_0;
     int width = letters_width(c, n + 1, w->font) + letter_gap;
     in_pixels = 1;
@@ -195,6 +195,7 @@ static void print_money(uint32_t money) {
         move_to(w->width - 1, row);
         print_sign(C_CENTS);
     }
+    move_to(before_column, row);
     BYTE(0x5E75) = before;
 }
 
