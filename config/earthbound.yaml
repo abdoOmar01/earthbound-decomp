@@ -74,6 +74,8 @@ hooks:
   "C41A9E": hook_unpack                 # a packed picture, which may be a changed one
   "C449AA": hook_sign_tiles             # two more tiles for the words in the HP and PP boxes
   "C44A3D": hook_sign_tiles
+  "C00ED6": hook_front                  # which tiles of the map are also in front of people
+  "C01086": hook_front
   "C148A4": hook_single_letter          # a letter by itself: the player's name is spelled near the end
   # in Arabic the picture is mirrored: src/arabic.c
   "C136C4": hook_long_word

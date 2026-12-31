@@ -37,7 +37,10 @@ static uint16_t tile_at(int x, int y, uint8_t *empty) {
     return w16(ARRANGEMENTS + at);
 }
 /* the second one, in front of people, is made from it */
-static int tile_above(uint16_t t) { return (t & 0x3FF) < 0x180 ? t | 0x2000 : -1; }
+static int tile_above(uint16_t t) {
+    if (ARABIC && (t & 0x3FF) >= 0x200 + FIRST_SIGN && (t & 0x3FF) < FLAT_SIGN) return (t - 0x200) | 0x2000;
+    return (t & 0x3FF) < (ARABIC ? FIRST_SIGN : 0x180) ? t | 0x2000 : -1;
+}
 
 /* ---- what the picture shows ---- */
 #define MARGIN 24                       /* tiles beyond the picture at the left and right... */

@@ -35,6 +35,9 @@ extern regs_t cpu;
 #ifndef ARABIC
 #define ARABIC 0                        /* 1: the Arabic version */
 #endif
+/* In the Arabic version the tiles of the map from FIRST_SIGN on are not in front of people. The second pictures of those tiles,
+   $200 later, are signs (tools/editable/arabic_signs.py), and these are in front, but not the ones from FLAT_SIGN on. */
+enum { FIRST_SIGN = 0x114, FLAT_SIGN = 0x356 };
 #define ROM_SIZE 0x400000               /* the last quarter is empty in the original (it repeats the third) */
 #define WRAM_SIZE 0x20000
 #define SRAM_SIZE 0x2000

@@ -282,6 +282,13 @@ void hook_box_name(void) {              /* a hero's name in the boxes of a battl
     LONG(cpu.d + 0x0A) = at;
 }
 void hook_sign_tiles(void) { if (ARABIC) cpu.x = 0x4C0; }      /* bytes; config/arabic_pictures.txt uses tiles 4A and 4B */
+/* is this tile of the map in front of people? $12: its number and colors for the front layer, whose tiles are $200 later */
+void hook_front(void) {
+    if (!ARABIC || cpu.a < FIRST_SIGN) return;
+    int sign = cpu.a >= 0x200 + FIRST_SIGN && cpu.a < FLAT_SIGN;
+    if (sign) WORD(cpu.d + 0x12) -= 0x200;
+    cpu.a = sign ? 0 : 0x180;
+}
 void hook_box_width(void) { cpu.a = 4; }                /* all of the 4 tiles are shown */
 
 /* "Paula's mother": the game puts the word behind the name, here it stands before it */
@@ -571,6 +578,7 @@ void hook_pp_now(void) {}
 void hook_pp_most(void) {}
 void hook_box_name(void) {}
 void hook_sign_tiles(void) { if (ARABIC) cpu.x = 0x4C0; }      /* bytes; config/arabic_pictures.txt uses tiles 4A and 4B */
+void hook_front(void) {}
 void hook_box_width(void) {}
 void hook_cast_name(void) {}
 void hook_credits_name(void) {}
