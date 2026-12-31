@@ -68,6 +68,34 @@ hooks:
   "C088B1": hook_sprites_begin
   "C08D47": hook_sprite_piece
   "C081C0": hook_sprites_shown
+  # mistakes of the game: runtime/fixes.c
+  "C17571": fix_sum
+  "C175D2": fix_sum
+  "C17633": fix_sum
+  "C17694": fix_sum
+  "C176F5": fix_sum
+  "C1D1DD": fix_sum
+  "C1D265": fix_sum
+  "C1D2F1": fix_sum
+  "C1D37E": fix_sum
+  "C1D466": fix_sum
+  "C1D54E": fix_sum
+  "C1D5DC": fix_sum
+  "C2B3EF": fix_sum
+  "C2B40E": fix_sum
+  "C2B475": fix_sum
+  "C2B4DC": fix_sum
+  "C2B524": fix_sum
+  "C2B543": fix_sum
+  "C2B5A9": fix_sum
+  "C21D76": fix_sum_vitality
+  "C21D8E": fix_sum_iq
+  "C21B86": fix_total                   # speed, guts, luck
+  "C21C3F": fix_total
+  "C21D47": fix_total
+  "C2B7BF": fix_enemy_defense
+  "C28D6D": fix_brain_stone
+  "C25F26": fix_nobody_left
 
 names:
   "008141": start

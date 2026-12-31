@@ -9,7 +9,7 @@ typedef struct {
     int scale;                              /* initial window height = 224 * scale */
     int fullscreen;
     int aspect_w, aspect_h;                 /* shape of the picture; 0: the window's; -1: the original one */
-    int steady, all_sprites;                /* better than the console, see earthbound.ini */
+    int steady, all_sprites, fixes, fix_defense;    /* better than the console, see earthbound.ini */
     int volume;                             /* 0..100 */
     int keys[2][BUTTONS][MAX_BINDINGS];     /* SDL scancodes per player and button, 0 = none */
     int pads[BUTTONS][MAX_BINDINGS];        /* SDL controller buttons per button, -1 = none */

@@ -45,7 +45,7 @@ include(${GEN}/files.cmake)
 set_source_files_properties(${GEN_SOURCES} PROPERTIES COMPILE_OPTIONS "-O1;-Wno-unused-label")
 
 add_executable(earthbound
-  runtime/main.c runtime/cpu.c runtime/native.c runtime/ppu.c runtime/wide.c runtime/sound.c runtime/state.c runtime/settings.c runtime/testing.c
+  runtime/main.c runtime/cpu.c runtime/native.c runtime/ppu.c runtime/wide.c runtime/sound.c runtime/state.c runtime/settings.c runtime/testing.c runtime/fixes.c
   runtime/apu/spc.c runtime/apu/dsp.c runtime/rom.S ${GEN_SOURCES})
 target_include_directories(earthbound PRIVATE runtime ${SDL2_INCLUDE_DIRS})
 target_compile_options(earthbound PRIVATE "$<$<COMPILE_LANGUAGE:C>:-Wall;-Wno-unused-function>")

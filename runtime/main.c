@@ -21,7 +21,7 @@ int boundary_pending;
 
 /* options */
 static FILE *check_f;
-static int opt_wide, opt_headless, opt_fast, opt_scale, opt_window_w, opt_window_h;
+static int opt_no_fixes, opt_wide, opt_headless, opt_fast, opt_scale, opt_window_w, opt_window_h;
 static long opt_frames = -1, opt_shot_frame = -1, opt_shots_from, opt_save_at = -1;
 static int opt_shot_every;
 static const char *opt_shot_file, *opt_shot_dir, *opt_replay, *opt_sram, *opt_save_file, *opt_load_file, *opt_dump_file, *opt_window_shot, *opt_coverage, *opt_misses, *opt_aspect;
@@ -479,6 +479,7 @@ static FILE *stats_f;
 static uint8_t *place_of(uint32_t a) {      
     if (a >= 0x7E0000 && a < 0x800000) return wram + (a & 0x1FFFF);
     if (a < 0x2000) return wram + a;
+    if (a >= 0xC00000 && a < 0x1000000) return (uint8_t *)rom + rom_offset(a);
     if ((a >> 16 & 0x60) == 0x20 && (a & 0xE000) == 0x6000) return sram + (a & 0x1FFF);
     return NULL;
 }
@@ -572,6 +573,7 @@ static void usage(void) {
             "  --trace FROM-TO FILE  every interpreted instruction in these frames\n"
             "  --watch ADDR,... FILE  per frame: the 16-bit values there\n"
             "  --original          with the slowdown and the missing sprites of the console\n"
+            "  --no-fixes          with the mistakes of the original game\n"
             "  --aspect SHAPE      window, original or W:H (overrides earthbound.ini)\n"
             "  --wide N            headless picture width in pixels, 256 (original) to 432\n"
             "  --stats FILE        per frame: picture new (1), late (0) or none meant (2), most sprites and tiles on a line\n"
@@ -628,6 +630,7 @@ int main(int argc, char **argv) {
         else if (IS("--stats", 1)) { stats_f = open_output(argv[++i], "w"); counting_sprites = 1; }
         else if (IS("--text", 1)) { if (!testing_add(argv[++i])) usage(); }
         else if (IS("--check-wide", 1)) check_f = open_output(argv[++i], "w");
+        else if (IS("--no-fixes", 0)) opt_no_fixes = 1;
         else if (IS("--dump", 1)) opt_dump_file = argv[++i];
         else if (IS("--pace-log", 1)) pace_log = open_output(argv[++i], "w");
         else if (IS("--save-at", 2)) { opt_save_at = atol(argv[++i]); opt_save_file = argv[++i]; }
@@ -647,7 +650,7 @@ int main(int argc, char **argv) {
 
     SDL_SetMainReady();
     settings.volume = 100;
-    settings.steady = settings.all_sprites = 1;
+    settings.steady = settings.all_sprites = settings.fixes = settings.fix_defense = 1;
     if (opt_headless) {
         SDL_Init(0);
         if (opt_wide) wide_set_width(SDL_clamp(opt_wide, PIC_W, WIDE_MAX) & ~1);
@@ -668,6 +671,8 @@ int main(int argc, char **argv) {
         else fprintf(stderr, "no sound: %s\n", SDL_GetError());
     }
     steady = settings.steady && !opt_original;
+    fixes = settings.fixes && !opt_original && !opt_no_fixes;
+    fix_defense = settings.fix_defense;
     all_sprites = settings.all_sprites && !opt_original;
     apu_silent = opt_headless && !wav_f;
     native_init();

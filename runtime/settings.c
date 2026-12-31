@@ -27,6 +27,10 @@ static const char default_ini[] =
     "steady = yes\n"
     "# Sprites do not flicker or vanish when many are side by side (no: as on the console)\n"
     "all_sprites = yes\n"
+    "# Mistakes of the original game are corrected (no: they are all still there)\n"
+    "fixes = yes\n"
+    "# One of them makes two enemies near the end harder, as they were meant to be\n"
+    "fix_defense = yes\n"
     "\n"
     "# Keyboard: up to 4 keys per button, separated by commas. Names as printed on a\n"
     "# US keyboard: A, 1, Space, Return, Left Shift, Up, Keypad 0, ...\n"
@@ -122,6 +126,7 @@ static int set(const char *name, char *v) {
     if (!strcmp(name, "scale")) return number(v, 1, 20, &settings.scale);
     if (!strcmp(name, "volume")) return number(v, 0, 100, &settings.volume);
     int *option = !strcmp(name, "fullscreen") ? &settings.fullscreen : !strcmp(name, "steady") ? &settings.steady :
+                  !strcmp(name, "fixes") ? &settings.fixes : !strcmp(name, "fix_defense") ? &settings.fix_defense :
                   !strcmp(name, "all_sprites") ? &settings.all_sprites : NULL;
     if (option) {
         int yes = !SDL_strcasecmp(v, "yes") || !SDL_strcasecmp(v, "true") || !strcmp(v, "1");

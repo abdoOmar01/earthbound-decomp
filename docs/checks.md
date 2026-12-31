@@ -12,6 +12,7 @@ python tools/regress.py --coverage      # the same, and adds what ran to tests/c
 python tools/explore.py         # recompiled against interpreted in a sixth of all places and battles, a minute
 python tools/explore.py --all   # in all of them, five minutes
 python tools/widecheck.py       # is the wide picture right, is anybody missing? A quarter of all places; --all: all
+python tools/bugcheck.py        # shows each mistake of the original game, and that it is corrected
 python tools/reference.py       # memory and pictures against Mesen 2
 ```
 

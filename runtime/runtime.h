@@ -69,6 +69,9 @@ void apu_let_read(int port, uint64_t now);
 extern uint8_t apu_unread[4];
 int apu_take_samples(int16_t *out, int max);        /* stereo pairs */
 
+/* fixes.c */
+extern int fixes, fix_defense;
+
 /* testing.c */
 int testing_add(const char *spec);
 
