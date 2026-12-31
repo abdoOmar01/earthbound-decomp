@@ -9,7 +9,7 @@ nothing else from $114 on into the front one."""
 import functools
 import os
 
-from . import arabic, graphics
+from . import arabic, graphics, towns
 from .arabic_pictures import get_tile, normal, small, tile_bytes
 from .script import Mistake
 
@@ -220,7 +220,7 @@ def read(map):
     signs = []
     with open(FILE, encoding="utf-8") as f:
         for number, line in enumerate(f, 1):
-            line = line.split("#")[0].split()
+            line = towns.fill(line).split("#")[0].split()
             if not line:
                 continue
             try:

@@ -31,7 +31,9 @@ static int run_length(const uint8_t *c, int n) {
 /* ---- pieces: one picture for one or two letters ---- */
 typedef struct { const arabic_picture_t *arabic; uint8_t latin; int joined; } piece_t;      /* joined: with the next */
 
-static int next_piece(const uint8_t *c, int n, int joined, const uint8_t forms[][4], const arabic_picture_t *pictures, piece_t *p) {
+static int next_piece(const uint8_t *c, int n, int joined, uint16_t font, piece_t *p) {
+    const uint8_t (*forms)[4] = font == TINY_FONT ? arabic_tiny_forms : font == SATURN_FONT ? arabic_saturn_forms : arabic_pictures_forms;
+    const arabic_picture_t *pictures = font == TINY_FONT ? arabic_tiny : font == SATURN_FONT ? arabic_saturn : arabic_pictures;
     p->latin = 0;
     p->joined = 0;
     if (c[0] == LAM && n > 1 && c[1] >= FIRST_ARABIC && c[1] < FIRST_ARABIC + ALEFS) {
@@ -55,7 +57,7 @@ int arabic_width(const uint8_t *c, int n, uint16_t font) {
     int width = 0, joined = 0;
     piece_t p;
     for (int i = 0; i < n; ) {
-        i += next_piece(c + i, n - i, joined, arabic_pictures_forms, arabic_pictures, &p);
+        i += next_piece(c + i, n - i, joined, font == TINY_FONT ? NORMAL_FONT : font, &p);
         joined = p.joined;
         width += p.arabic ? p.arabic->width + !joined : latin_width(p.latin, font);
     }
@@ -63,11 +65,6 @@ int arabic_width(const uint8_t *c, int n, uint16_t font) {
 }
 
 /* ---- drawing ---- */
-static int wave(int x) {                                /* Mr. Saturn's hand is not steady */
-    static const int8_t up[] = {0, 0, 1, 1, 2, 2, 2, 1, 1, 0, 0, -1, -1, -2, -2, -2, -1, -1};
-    return up[x % 18];
-}
-
 /* bits: the column of a picture, the upper line in bit 0 */
 static void draw_column(uint32_t bits) {
     uint8_t *column = letter_columns(pen_column);
@@ -82,14 +79,10 @@ static void draw_column(uint32_t bits) {
     }
 }
 
-static void draw_picture(const arabic_picture_t *p, int gap, int font) {
+static void draw_picture(const arabic_picture_t *p, int gap) {
     for (int x = p->width - 1; x >= 0; x--) {
         uint32_t bits = 0;
         for (int y = 0; y < 16; y++) bits |= (uint32_t)(p->rows[y] >> (15 - x) & 1) << y;
-        if (font == SATURN_FONT) {
-            int up = wave(pen_x);
-            bits = up > 0 ? bits >> up | (bits & ((1 << up) - 1)) : bits << -up;
-        }
         draw_column(bits);
     }
     while (gap--) draw_column(0);
@@ -132,9 +125,9 @@ void print_arabic(uint16_t font, uint8_t c) {
         return;
     }
     piece_t p;
-    printed = next_piece(word, n, joined, arabic_pictures_forms, arabic_pictures, &p) - 1;
+    printed = next_piece(word, n, joined, font == TINY_FONT ? NORMAL_FONT : font, &p) - 1;
     joined = p.joined;
-    if (p.arabic) draw_picture(p.arabic, !joined, font);
+    if (p.arabic) draw_picture(p.arabic, !joined);
     else draw_latin(p.latin, font, turns(p.latin));
 }
 
@@ -156,9 +149,9 @@ int draw_word(const uint8_t *c, int n) {
             continue;
         }
         piece_t p;
-        i += next_piece(c + i, n - i, before, arabic_pictures_forms, arabic_pictures, &p);
+        i += next_piece(c + i, n - i, before, NORMAL_FONT, &p);
         before = p.joined;
-        if (p.arabic) draw_picture(p.arabic, !before, NORMAL_FONT);
+        if (p.arabic) draw_picture(p.arabic, !before);
         else draw_sign(p.latin);
     }
     return n;
@@ -206,7 +199,7 @@ static int lay_out(const uint8_t *c, int n, uint16_t font, drawn_t *line) {
             continue;
         }
         piece_t p;
-        i += next_piece(c + i, n - i, before, tiny ? arabic_tiny_forms : arabic_pictures_forms, tiny ? arabic_tiny : arabic_pictures, &p);
+        i += next_piece(c + i, n - i, before, font, &p);
         before = p.joined;
         if (p.arabic) {
             line[pieces] = (drawn_t){*p.arabic, !before};

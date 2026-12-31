@@ -17,13 +17,14 @@ script/*.txt    What people say. One line for each message:
 credits.txt     the headings of the staff at the end; the names of people stay as they are
 names.txt       as assets/names.txt, but it may leave out what never appears
 story.txt       texts over the picture and on a wall, line by line; . is an empty line
+towns.txt       the names of the towns, which all the other files write as {onett}, see towns.py
 feminine.txt    names of enemies that are feminine, one in each line
 
 All texts must be there, see tools/arabiccheck.py. Pictures are in config/arabic_*.txt. #  begins a comment."""
 import os
 import re
 
-from . import arabic, arabic_pictures, arabic_signs, arabic_title, names, script
+from . import arabic, arabic_pictures, arabic_signs, arabic_title, names, script, towns
 from . import commands as C
 from .script import ENGLISH, HERE, Mistake
 
@@ -165,7 +166,7 @@ def read_script(folder=FOLDER):
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         with open(os.path.join(folder, name), encoding="utf-8") as f:
             for n, line in enumerate(f, 1):
-                line = line.rstrip("\n")
+                line = towns.fill(line.rstrip("\n"))
                 if not line.strip() or line.startswith("#"):
                     continue
                 m = re.fullmatch(r"([0-9A-F]{6})( =)?(?: (.*))?", line)
@@ -184,7 +185,7 @@ def read(name):
     if not os.path.exists(path):
         return ""
     with open(path, encoding="utf-8") as f:
-        return f.read()
+        return towns.fill(f.read())
 
 
 def keyboard():
@@ -248,7 +249,8 @@ def pack(rom):
     for at, (text, exactly, where) in given.items():
         if at not in known:
             raise Mistake("%s: no message begins at %06X" % (where, at | 0xC00000))
-        same.setdefault(s.text(at, known[at]), (text, exactly, where))
+        if re.search(r"[A-Za-z]", re.sub(r"\{[^{}]*\}", "", s.text(at, known[at]))):          # not those that are only a name or a bullet
+            same.setdefault(s.text(at, known[at]), (text, exactly, where))
     for at, end in known.items():
         original = s.text(at, end)
         text, exactly, where = given.get(at) or same.get(original) or (None, 0, 0)      # the same words need only one translation

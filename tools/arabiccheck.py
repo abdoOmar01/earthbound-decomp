@@ -2,7 +2,8 @@
 
 Reports messages without a translation, {names} and numbers that got lost or do not belong there, English words that were
 left, words that are wider than a line, names that are wider than the widest English one of their kind, and enemies in
-feminine.txt that do not exist. That everything can be read and fits into the game is checked by the build.
+feminine.txt that do not exist; menu texts that are wider than their window, names of towns that are written out in place of
+{onett} and so on, and words in Mr. Saturn's lines that he does not use. That everything can be read and fits into the game is checked by the build.
 
 Lines of translation/ar/checked.txt that begin with a report's address have been looked at and are left out."""
 import os
@@ -12,19 +13,24 @@ import sys
 import yaml
 
 import rom
-from editable import arabic, fonts, names, translation as T
+from editable import arabic, fonts, names, towns, translation as T
 from editable.script import ENGLISH, HERE, Script
 
 VALUES = re.compile(r"\{((?:member|value|item|amount|attacker|target|number|psi|sign)[^{}]*)\}")
 LATIN = re.compile(r"[A-Za-z]{2,}")
 KNOWN = {"SMAAAASH", "PSI", "OK"}
 LINE = 8 * 16                           # pixels in the smallest window for messages, without the bullet
+# menu texts and the windows they stand in, whose sizes are at $C3:E250
+MENUS = {0xC4C0E5: 0x18, 0xC4C0FE: 0x19, 0xC4C128: 0x32, 0xC4C2AC: 0x22, 0xC4C2BA: 0x23, 0xC4C2C8: 0x24, **{at: 0x1B for at in range(0xC4C194, 0xC4C285, 40)}}
+# Mr. Saturn: his noises, or a verb in the third person behind "I", "you", "we". He speaks simple written Arabic, no dialect
+SATURN = re.compile(r"بوينغ|زوم|دينغ")
+DIALECT = re.compile(r"(?<![\u0621-\u0652])(شوي|بعدين|لما|مليح|خلص|عندنا|ما بقي|ما عاد|مبسوط|زمان زمان|قبل ما|هيك|كتير|شو|ليش|مش|عشان|بدي|بدك)(?![\u0621-\u0652])")
 SAME = {"value 08": "member 01", "value 1E": "member 02", "value 34": "member 03", "value 4A": "member 04"}
 
 
 class Widths:
-    def __init__(self, data):
-        self.letters = {k: len(v[0]) for k, v in arabic.letters().items()}
+    def __init__(self, data, saturn=False):
+        self.letters = {k: len(v[0]) for k, v in arabic.letters(saturn).items()}
         self.latin = {}
         table = fonts.font(data, 0)[0]
         for code, c in ENGLISH.items():
@@ -54,7 +60,7 @@ def every_form(text):
 
 def main():
     data = rom.load()
-    s, width, reports = Script(data), Widths(data), []
+    s, width, saturn, reports = Script(data), Widths(data), Widths(data, True), []
     s.add_roots(s.outside().values())
     with open(os.path.join(HERE, "config", "texts.yaml"), encoding="utf-8") as f:
         config = yaml.safe_load(f)
@@ -86,9 +92,12 @@ def main():
             for word in LATIN.findall(plain):
                 if word not in KNOWN:
                     report(at, "English: " + word)
+            is_saturn = SATURN.search(plain)
             for word in re.split(r"[\s~|/@]+", plain):
-                if width(word) > LINE:
+                if (saturn if is_saturn else width)(word) > LINE:
                     report(at, "too wide for a line: " + word)
+            for word in DIALECT.findall(plain) if is_saturn else ():
+                report(at, "Mr. Saturn does not say: " + word)
 
     # names: not wider than the widest one of the same kind in English
     arabic_names, widest = {k: T.without_marks(v) for k, v in names.read(T.read("names.txt"), "names.txt").items()}, {}
@@ -105,6 +114,22 @@ def main():
             report(at, "%s: %d pixels, the widest English one has %d: %s" % (group, width(text), widest[group], text))
         if text and LATIN.search(text) and not KNOWN & set(LATIN.findall(text)):
             report(at, "English: " + text)
+    for at, window in MENUS.items():
+        place = 0x3E250 + 8 * window
+        inside = 8 * (T.WINDOWS[window][2] if window in T.WINDOWS else data[place + 4]) - 16
+        text = arabic_names.get(at & 0x3FFFFF) or arabic_names.get(at)
+        if text and width(text) > inside:
+            report(at, "%d pixels, its window has %d: %s" % (width(text), inside, text))
+
+    # names of towns stand in towns.txt alone
+    town = re.compile("|".join(sorted({re.escape(n) for n in towns.names().values()}, key=len, reverse=True)))
+    folder = os.path.join(T.FOLDER, "script")
+    for path in [os.path.join(folder, f) for f in sorted(os.listdir(folder))] + [os.path.join(T.FOLDER, f) for f in ("names.txt", "story.txt")] \
+            + [os.path.join(HERE, "config", f) for f in ("arabic_signs.txt", "arabic_pictures.txt")]:
+        with open(path, encoding="utf-8") as f:
+            for n, line in enumerate(f, 1):
+                if line[0] != "#" and town.search(line):
+                    reports.append((os.path.basename(path), "line %d: the name of a town is written out: %s" % (n, town.search(line)[0])))
     enemies = {arabic_names.get(at) for group, at, _, _ in names.places() if group == "enemies"}
     for line in T.read("feminine.txt").split("\n"):
         if line.strip() and line[0] != "#" and T.without_marks(line.strip()) not in enemies:

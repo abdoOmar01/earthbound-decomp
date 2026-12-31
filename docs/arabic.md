@@ -3,12 +3,13 @@
 ```sh
 cmake -B build/arabic -G Ninja -DLANGUAGE=ar
 cmake --build build/arabic              # build/arabic/earthbound-ar.exe, with saves and settings of its own
-python tools/arabiccheck.py             # anything missing, lost {names}, English words, too wide lines
+python tools/arabiccheck.py             # anything missing, lost {names}, English words, too wide lines and menus, dialect in Mr. Saturn's lines
 ```
 
 The translated texts are not in this repository, because they retell the whole script of the game. They belong into
 `translation/ar/`; [`tools/editable/translation.py`](../tools/editable/translation.py) explains the files. All tools, letters
-and pictures are here. The version is always played with the C in `src/`, as the original code cannot print Arabic: there is no
+and pictures are here. Texts, signs and maps write the names of towns as `{onett}` and so on; the names themselves stand in `translation/ar/towns.txt`
+alone. The version is always played with the C in `src/`, as the original code cannot print Arabic: there is no
 `--original` and no `--verify`.
 
 ## How the letters are drawn
@@ -26,7 +27,8 @@ words: a jump, "he" or "she", and the forms after numbers (one, two, 3 to 10, mo
 
 | File | What |
 |---|---|
-| `config/arabic_font.txt`, `arabic_tiny.txt` | the letters; Mr. Saturn's are the first ones, made wavy |
+| `config/arabic_font.txt`, `arabic_tiny.txt` | the letters |
+| `config/arabic_saturn.txt` | Mr. Saturn's own ones, as in the original: spirals, canes, zigzags, and rings in place of dots |
 | `config/arabic_title.txt` | the title and the poster before it |
 | `config/arabic_pictures.txt` | words in battles, labels of the boxes, town maps, Sound Stone, cast, small signs that are sprites |
 | `config/arabic_signs.txt` | signs on houses, in shops and at roads |

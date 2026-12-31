@@ -16,7 +16,7 @@
 # low X Y COLOR WORDS            the same with 7 lines in place of 8
 # lined X Y COLOR LINE WORDS     with a line around it
 # large X Y COLOR SHADOW WORDS   twice as large
-# text X Y COLOR WORDS           letters of config/arabic_font.txt, 16 lines; saturn: the same in Mr. Saturn's hand
+# text X Y COLOR WORDS           letters of config/arabic_font.txt, 16 lines; saturn: those of config/arabic_saturn.txt
 #
 # byte ADDRESS NUMBER...         bytes of the ROM that say which tiles are shown
 
@@ -172,17 +172,17 @@ low 1-36 9 F المتجر
 # to TWOSON
 == 060 5 2
 fill 1 9 38 7 1
-low 1-39 9 F توسون
+low 1-39 9 F {twoson}
 
 # to THREED
 == 065 5 2
 fill 1 9 34 7 1
-low 1-35 9 F ثريد
+low 1-35 9 F {threed}
 
 # to TWOSON
 == 000 6 2
 fill 9 9 38 7 1
-low 9-47 9 F توسون
+low 9-47 9 F {twoson}
 
 # to DESERT
 == 006 6 2
@@ -202,7 +202,7 @@ low 1-31 9 F توتو
 # to ONETT
 == 09C 4 2
 fill 1 8 30 7 1
-low 1-31 8 F أونيت
+low 1-31 8 F {onett-}
 
 # HINT
 == 098 4 2
@@ -215,28 +215,28 @@ screen E021A8 4 40 840
 == 2 2 9 4
 fill 0 1 67 18 3
 fill 0 19 46 10 3
-large 64 2 2 5 أونيت
+large 64 2 2 5 {onett}
 small 46 20 5 خريطة
 
 screen E04920 4 40 840
 == 2 2 9 4
 fill 0 1 67 18 3
 fill 0 19 46 10 3
-large 64 2 2 5 توسون
+large 64 2 2 5 {twoson}
 small 46 20 5 خريطة
 
 screen E06721 4 40 840
 == 2 2 9 4
 fill 0 1 67 18 3
 fill 0 19 46 10 3
-large 64 2 2 5 ثريد
+large 64 2 2 5 {threed}
 small 46 20 5 خريطة
 
 screen E08379 4 40 840
 == 2 2 9 4
 fill 0 1 67 18 3
 fill 0 19 46 10 3
-large 64 2 2 8 فورسايد
+large 64 2 2 8 {fourside}
 small 46 20 8 خريطة
 
 screen E0ADB4 4 40 840
@@ -250,7 +250,7 @@ screen E0C7F1 4 40 840
 == 2 9 10 4
 fill 0 1 75 18 3
 fill 0 19 46 10 3
-large 72 2 2 5 سامرز
+large 72 2 2 5 {summers}
 small 52 20 5 خريطة
 
 # ---- the places of the melodies, on the picture of the Sound Stone ----
@@ -346,7 +346,7 @@ fill 0 0 64 16 0
 text 0-64 0 1 سترونغ
 == cells 48 10
 fill 0 0 80 16 0
-text 0-80 0 1 شرطة أونيت
+text 0-80 0 1 شرطة {onett}
 == cells 66 6
 fill 0 0 48 16 0
 text 0-48 0 1 أبل كيد
@@ -364,7 +364,7 @@ fill 0 0 80 16 0
 text 0-80 0 1 الهاربون الخمسة
 == cells 86 10
 fill 0 0 80 16 0
-text 0-80 0 1 جماعة هابي هابي
+text 0-80 0 1 جماعة {happy}
 == cells 90 6
 fill 0 0 48 16 0
 text 0-48 0 1 كاربينتر

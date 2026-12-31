@@ -16,8 +16,8 @@ uint32_t follow(uint32_t at);                   /* text.c: where the script goes
 #define ARABIC_LETTERS 40
 
 typedef struct { uint8_t width; uint16_t rows[16]; } arabic_picture_t;
-extern const arabic_picture_t arabic_pictures[], arabic_tiny[];
-extern const uint8_t arabic_pictures_forms[][4], arabic_tiny_forms[][4];       /* alone, last, first, middle; 0 = none */
+extern const arabic_picture_t arabic_pictures[], arabic_saturn[], arabic_tiny[];
+extern const uint8_t arabic_pictures_forms[][4], arabic_saturn_forms[][4], arabic_tiny_forms[][4];       /* alone, last, first, middle; 0 = none */
 extern const uint8_t feminine_names[];                                          /* each with a 0 behind it, and one more */
 
 /* arabic.c */

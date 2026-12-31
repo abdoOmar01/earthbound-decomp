@@ -1,7 +1,7 @@
 """config/arabic_pictures.txt: words that the game shows as pictures, in Arabic."""
 import os
 
-from . import arabic, graphics
+from . import arabic, graphics, towns
 from .script import Mistake
 
 FILE = os.path.join(arabic.HERE, "config", "arabic_pictures.txt")
@@ -30,10 +30,9 @@ def normal(text, numbered=False):
     return small(text, arabic.letters(), numbered)
 
 
-def wavy(text):
-    """Mr. Saturn's handwriting, as in src/arabic.c"""
-    up, g = [0, 0, 1, 1, 2, 2, 2, 1, 1, 0, 0, -1, -1, -2, -2, -2, -1, -1], normal(text)
-    return [[g[y + up[x % 18]][x] if 0 <= y + up[x % 18] < 16 else 0 for x in range(len(g[0]))] for y in range(16)]
+def saturn(text):
+    """Mr. Saturn's handwriting"""
+    return small(text, arabic.letters(True))
 
 
 def low(text):
@@ -110,7 +109,7 @@ def command(picture, words):
     elif name == "small":
         write(picture, small(" ".join(w[3:])), w[0], int(w[1]), color(w[2]))
     elif name in ("low", "text", "saturn"):
-        rows = {"low": low, "text": normal, "saturn": wavy}[name](" ".join(w[3:]))
+        rows = {"low": low, "text": normal, "saturn": saturn}[name](" ".join(w[3:]))
         write(picture, rows, w[0], int(w[1]), color(w[2]))
     elif name == "lined":
         write(picture, small(" ".join(w[4:])), w[0], int(w[1]), color(w[2]), line=color(w[3]))
@@ -232,7 +231,7 @@ def pack(image):
 
     with open(FILE, encoding="utf-8") as f:
         for number, line in enumerate(list(f) + ["end"], 1):
-            line = line.rstrip("\n")
+            line = towns.fill(line.rstrip("\n"))
             words = line.split()
             if not words or line.startswith("# ") or line == "#":
                 continue

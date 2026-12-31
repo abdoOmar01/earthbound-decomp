@@ -4,11 +4,13 @@ A text holds plain letters, one byte each: Latin letters, digits and signs as in
 from $B0 on. src/arabic.c joins them and prints from right to left, with the pictures made here from
 config/arabic_font.txt.
 """
+import functools
 import os
 import re
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FONT = os.path.join(HERE, "config", "arabic_font.txt")
+SATURN_FONT = os.path.join(HERE, "config", "arabic_saturn.txt")
 TINY_FONT = os.path.join(HERE, "config", "arabic_tiny.txt")
 FORMS = ["alone", "last", "first", "middle"]
 HEIGHT = 16
@@ -32,25 +34,27 @@ CODES.update({s: FIRST + len(LETTERS) + i for i, s in enumerate(SIGNS)})
 LAM_ALEFS = ["ا", "أ", "إ", "آ"]                # behind a lam they have one picture together
 
 
-def read_shapes():
-    """-> {name: (first line, rows of text)}"""
+def read_shapes(font=FONT, places=None):
+    """-> {name: (first line, rows of text)}; places gets {name: [column of the marks, their line]}, if there is something"""
     out, name = {}, None
-    with open(FONT, encoding="utf-8") as f:
+    with open(font, encoding="utf-8") as f:
         for number, line in enumerate(f, 1):
             line = line.rstrip("\n")
             if name and re.fullmatch(r"[.#]+", line):
                 out[name][1].append(line)
             elif line.strip("# ") and not line.startswith("# "):
-                m = re.fullmatch(r"([a-z-]+) (\d+)", line)
+                m = re.fullmatch(r"([a-z-]+) (\d+)((?: \d+){0,2})" if places is not None else r"([a-z-]+) (\d+)()", line)
                 if not m:
                     if line == "#":
                         continue
-                    raise ValueError("%s, line %d: cannot read %r" % (FONT, number, line))
+                    raise ValueError("%s, line %d: cannot read %r" % (font, number, line))
                 name = m[1]
                 out[name] = (int(m[2]), [])
+                if m[3]:
+                    places[name] = [int(n) for n in m[3].split()]
     for n, (top, rows) in out.items():
         if len({len(r) for r in rows}) != 1 or top + len(rows) > HEIGHT:
-            raise ValueError("%s: the lines of %s do not fit" % (FONT, n))
+            raise ValueError("%s: the lines of %s do not fit" % (font, n))
     return out
 
 
@@ -107,9 +111,44 @@ def picture(shapes, name, mark=None):
     return g
 
 
-def letters():
+def saturn_picture(places, shapes, name, mark=None):
+    """the same for Mr. Saturn: his rings are larger, and the file says where they are"""
+    if mark and mark[0] in ("hamza", "madda") and mark[1] < 0:
+        name = re.sub("^(alef|lamalef)-", r"\1short-", name)
+    top, rows = shapes[name]
+    g = [[0] * len(rows[0]) for _ in range(top)] + [[int(c == "#") for c in r] for r in rows]
+    g += [[0] * len(rows[0]) for _ in range(HEIGHT - len(g))]
+    if not mark:
+        return g
+    kind, where = mark
+    dots = shapes[kind][1]
+    column, *line = places[name]
+    above = where in ("inside", "noon", "loop") or where != "yeh" and where < 0
+    if name.startswith("jeem") and where == "inside" and not line:
+        above = False
+    if line and (where in ("inside", "noon", "loop") or "short" in name):
+        line = line[0]
+    elif above:
+        line = max(0, top - 1 - len(dots))
+    else:
+        line = min(HEIGHT - len(dots), max(12, top + len(rows) + 1))
+    left = column - len(dots[0]) // 2
+    before, behind = max(0, -left), max(0, left + len(dots[0]) - len(g[0]))
+    form = name.rsplit("-", 1)[1]
+    g = [r[:1] * before * (form in ("first", "middle")) + [0] * before * (form not in ("first", "middle")) + r
+         + [r[-1] if form in ("last", "middle") and y == 10 else 0] * behind for y, r in enumerate(g)]
+    for y, r in enumerate(dots):
+        for x, c in enumerate(r):
+            if c == "#":
+                g[line + y][left + before + x] = 1
+    return g
+
+
+def letters(saturn=False):
     """-> {(letter, form): picture}; the lam-alefs are called "لا" and so on"""
-    shapes, out = read_shapes(), {}
+    places, out = {}, {}
+    shapes = read_shapes(SATURN_FONT, places) if saturn else read_shapes()
+    picture = functools.partial(saturn_picture, places) if saturn else globals()["picture"]
     for letter, end, begin, mark in LETTERS:
         for form in FORMS:
             shape = end if form in ("alone", "last") else begin
@@ -142,8 +181,8 @@ def read_tiny():
 
 def c_source():
     """the letters for src/arabic.c. A row has its leftmost pixel in the highest bit"""
-    out = ['/* Made by tools/editable/arabic.py from config/arabic_font.txt and config/arabic_tiny.txt */\n#include "texts.h"\n']
-    for name, pictures, height in (("arabic_pictures", letters(), HEIGHT), ("arabic_tiny", read_tiny(), 8)):
+    out = ['/* Made by tools/editable/arabic.py from config/arabic_font.txt, arabic_saturn.txt and arabic_tiny.txt */\n#include "texts.h"\n']
+    for name, pictures, height in (("arabic_pictures", letters(), HEIGHT), ("arabic_saturn", letters(True), HEIGHT), ("arabic_tiny", read_tiny(), 8)):
         numbers = {k: i + 1 for i, k in enumerate(pictures)}
         out.append("const arabic_picture_t %s[] = {\n    {0},\n" % name)
         for (letter, form), rows in pictures.items():
