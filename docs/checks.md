@@ -13,6 +13,9 @@ python tools/explore.py         # recompiled against interpreted in a sixth of a
 python tools/explore.py --all   # in all of them, five minutes
 python tools/widecheck.py       # is the wide picture right, is anybody missing? A quarter of all places; --all: all
 python tools/bugcheck.py        # shows each mistake of the original game, and that it is corrected
+python tools/verify.py          # the C functions in src/ against the original ones, call by call; an eighth, --all: all
+python tools/assets.py check    # texts, names and letters as files and back: the same ROM
+python tools/textcheck.py       # do moved texts look the same? Builds a second version; a twelfth, --part 0 to 11
 python tools/reference.py       # memory and pictures against Mesen 2
 ```
 
@@ -40,3 +43,11 @@ In a new game up to the first house it is 139 of 140.
 
 `tools/explore.py` goes to every place and into every battle and presses buttons without much sense, always the same ones. All
 219 runs gave the same memory, time and picture in every frame, recompiled and interpreted.
+
+## C in place of the original functions
+
+`ENTRY(f_C44E4D) { ... }` in `src/` replaces the function at `$C4:4E4D`; `tools/recomp.py` finds these lines. With `--verify`
+each call is played twice from the same moment, first the C, then the original. Memory, picture, sounds and the registers
+that the C promises (`.keeps`) must be the same, apart from the dead part of the stack and some scratch variables. All other
+registers are filled with rubbish, and the whole run is compared with one without `--verify`: so it shows when a caller needs
+a register that nobody promised. A function that waits for the next picture is compared as if the screen were dark.

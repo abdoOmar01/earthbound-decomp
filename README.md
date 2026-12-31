@@ -1,7 +1,7 @@
 # EarthBound, native
 
 *EarthBound* (SNES, USA) as a native Windows program, built from your own ROM. The game's machine code is translated to
-C automatically; turning that into C that people can read comes later, system by system.
+C automatically. Step by step that is replaced by C that people can read: the letters and windows are done.
 
 **You need your own copy of the ROM.** There is no ROM in this repository, and the game cannot be built without it. The
 finished exe and the folder `gen/` contain data from your ROM, so please don't share them.
@@ -58,13 +58,25 @@ The game is `build/release/earthbound.exe`, a single file that needs nothing els
 
 The first start writes `earthbound.ini` next to the exe, with all settings explained. The game's own saves are in `earthbound.srm`.
 
+## Changing the texts
+
+```sh
+pacman -S mingw-w64-ucrt-x86_64-python-pillow
+python tools/assets.py unpack
+```
+
+writes everything people say, all names and menus, and the letters into `assets/`. Change what you like and build again. A text
+may become as long as you want; a name has only as much room as the file says. [`tools/editable/script.py`](tools/editable/script.py)
+explains the commands in braces.
+
 ## How it works
 
 1. `tools/disasm.py` finds the code in the ROM. `config/earthbound.yaml` tells it what it cannot find out by itself, and
    `tests/coverage.txt` lists what only turned up while the game was running.
 2. `tools/recomp.py` translates that code into C (`gen/`, never committed). It takes exactly as long as on the console,
    so it can be compared with an interpreter, frame by frame.
-3. `runtime/` is the machine around it: picture, sound, input, saving, and an interpreter for code that was not found.
+3. `src/` has readable C in place of some of those functions. `--verify` runs both and compares what they do, call by call.
+4. `runtime/` is the machine around it: picture, sound, input, saving, and an interpreter for code that was not found.
 
 [`docs/notes.md`](docs/notes.md) has what was found out about the game, and [`docs/checks.md`](docs/checks.md) how it is tested.
 

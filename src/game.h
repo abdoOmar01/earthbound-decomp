@@ -102,6 +102,7 @@ void print(uint16_t c);
 void print_sign(uint16_t c);
 void print_string(uint32_t text, uint16_t most);
 int width_of(uint32_t text, uint16_t most);
+int width_of_letter(uint8_t c, uint16_t font);
 int width_in_font(uint32_t text, uint16_t count, uint16_t font);
 void new_column(void);
 void forget_letters(void);
@@ -121,6 +122,7 @@ void put_here(uint16_t c);
 void clear_window(uint16_t id);
 void forget_options(uint16_t id);
 void open_window(uint16_t id);
+void close_window(uint16_t id);
 
 /* system.c */
 void wait_frame(void);

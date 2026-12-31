@@ -68,6 +68,8 @@ hooks:
   "C088B1": hook_sprites_begin
   "C08D47": hook_sprite_piece
   "C081C0": hook_sprites_shown
+  # changed texts: src/text.c
+  "C187A7": hook_text                   # the next byte of a script is read
   # mistakes of the game: runtime/fixes.c
   "C17571": fix_sum
   "C175D2": fix_sum

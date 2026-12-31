@@ -1,0 +1,37 @@
+# Where the game keeps names and short texts, for tools/assets.py.
+
+# Names in tables: at = the first one, step = from one to the next, size = room for one with the 0 behind it
+names:
+  items: {at: "D55000", step: 39, count: 254, size: 25}
+  enemies: {at: "D5958A", step: 94, count: 231, size: 25}
+  psi: {at: "D58D7A", step: 25, count: 17, size: 25}
+  places: {at: "D57880", step: 31, count: 16, size: 25}           # for teleporting
+  phone: {at: "D57AAE", step: 31, count: 6, size: 25}
+  heroes: {at: "D5F4CF", step: 6, count: 49, size: 6, full: true}   # the names that "Don't care" offers, 7 each; full = all letters, no 0
+  menu: {at: "EFA37A", step: 10, count: 6, size: 10}
+  battle commands: {at: "C49FE1", step: 16, count: 11, size: 16}
+  afflictions: {at: "C45B70", step: 16, count: 10, size: 16}
+  psi kinds: {at: "C3F090", step: 8, count: 4, size: 8}
+  psi targets: {at: "C3F124", step: 20, count: 10, size: 20}
+  item commands: {at: "C43550", step: 6, count: 4, size: 6}
+  questions: {at: "C45963", step: 10, count: 5, size: 10}
+
+# Texts in a row: the size of each. Behind most there is no 0: the code knows how long they are.
+texts:
+  "C3F11C": [8]                                 # PP Cost:
+  "C454F2": [3, 13, 16]                         # To | the Front Row | the Back Row
+  "C45995": [5]                                 # Call:
+  "C45B4D": [35]
+  "C45C10": [12, 8, 8, 11, 11, 11, 11]          # the window for equipment
+  "C45C58": [8, 8, 8, 8, 10, 5, 4]
+  "C4C05E": [1, 15, 6, 11, 7, 7, 7]             # files; the first letter is overwritten, "Text Speed:" with its three words
+  "C4C094": [9, 5, 7, 7, 14, 32, 3, 4]
+  "C4C0E5": [25, 28, 7, 7, 37, 13, 12, 18, 14, 14]
+  "C4C194": [40, 40, 40, 40, 40, 40, 40]        # names
+  "C4C2AC": [14, 14, 13, 4, 5]
+  "C4E796": [7, 7, 11]                          # cast: Paula's dad and mom, Poo's Master
+
+# More scripts, behind those of the banks C5 to C9: from, to
+scripts:
+  - ["EF5917", "EFA2C9"]                        # battles
+  - ["EFA3B6", "EFA6D3"]                        # status, letters for a name

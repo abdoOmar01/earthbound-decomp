@@ -45,12 +45,27 @@ include(${GEN}/files.cmake)
 # large, and all the work is in the functions it calls
 set_source_files_properties(${GEN_SOURCES} PROPERTIES COMPILE_OPTIONS "-O1;-Wno-unused-label")
 
+# the texts: from assets/ if it is there (tools/assets.py unpack), or the Arabic ones
+set(LANGUAGE en CACHE STRING "en, or ar for the Arabic version (needs translation/ar)")
+set(TEXT_OPTIONS "" CACHE STRING "for tools/textcheck.py")
+set(TEXTS ${CMAKE_BINARY_DIR}/texts)
+file(GLOB_RECURSE TEXT_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/*.txt ${CMAKE_SOURCE_DIR}/assets/*.png ${CMAKE_SOURCE_DIR}/translation/ar/*.txt
+  ${CMAKE_SOURCE_DIR}/config/*.txt ${CMAKE_SOURCE_DIR}/tools/editable/*.py)
+add_custom_command(OUTPUT ${TEXTS}/game.sfc ${TEXTS}/texts.c
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/assets.py build ${TEXTS} --language ${LANGUAGE} ${TEXT_OPTIONS}
+  COMMAND ${CMAKE_COMMAND} -E touch ${TEXTS}/game.sfc ${TEXTS}/texts.c
+  DEPENDS ${TEXT_FILES} ${ROM} ${CMAKE_SOURCE_DIR}/tools/assets.py ${CMAKE_SOURCE_DIR}/config/texts.yaml VERBATIM)
+
 add_executable(earthbound
   runtime/main.c runtime/cpu.c runtime/native.c runtime/ppu.c runtime/wide.c runtime/sound.c runtime/state.c runtime/settings.c runtime/testing.c runtime/fixes.c runtime/decomp.c ${C_FILES}
-  runtime/apu/spc.c runtime/apu/dsp.c runtime/rom.S ${GEN_SOURCES})
+  runtime/apu/spc.c runtime/apu/dsp.c runtime/rom.S ${TEXTS}/texts.c ${GEN_SOURCES})
 target_include_directories(earthbound PRIVATE runtime src ${SDL2_INCLUDE_DIRS})
 target_compile_options(earthbound PRIVATE "$<$<COMPILE_LANGUAGE:C>:-Wall;-Wno-unused-function>")
-set_source_files_properties(runtime/rom.S PROPERTIES COMPILE_DEFINITIONS "ROM_FILE=\"${ROM}\"" OBJECT_DEPENDS "${ROM}")
+set_source_files_properties(runtime/rom.S PROPERTIES COMPILE_DEFINITIONS "ROM_FILE=\"${TEXTS}/game.sfc\"" OBJECT_DEPENDS "${TEXTS}/game.sfc")
+if(LANGUAGE STREQUAL "ar")
+  target_compile_definitions(earthbound PRIVATE ARABIC=1)
+  set_target_properties(earthbound PROPERTIES OUTPUT_NAME earthbound-ar)
+endif()
 
 option(STATIC_SDL "Link SDL2 statically" ON)
 if(STATIC_SDL)

@@ -1,0 +1,113 @@
+/* What stands between the scripts and the letters: where the next byte is read, words that do not fit into the
+ * line, numbers. */
+#include "game.h"
+#include "texts.h"
+
+/* ---- changed texts ----
+ * They stand in the fourth megabyte. Where the script comes to the beginning of a changed message, it goes on there, and
+ * at its end it comes back. So all the game's addresses stay as they are. text_moves is made by tools/assets.py. */
+static uint32_t moved_to(uint32_t at) {
+    int lo = 0, hi = text_move_count;
+    while (lo < hi) {
+        int m = (lo + hi) / 2;
+        if (text_moves[m].from < at) lo = m + 1; else hi = m;
+    }
+    return lo < text_move_count && text_moves[lo].from == at ? text_moves[lo].to : 0;
+}
+
+uint32_t follow(uint32_t at) {
+    at &= 0xFFFFFF;
+    for (uint32_t to; ;) {
+        if (ARABIC && at >= 0xF00000 && (to = choose_words(at))) at = to;
+        else if ((to = moved_to(at))) at = to;
+        else return at;
+    }
+}
+
+/* before the script's next byte is read: its place is in the variable that D + $12 points to */
+#define script_place LONG(WORD((uint16_t)(cpu.d + 0x12)))
+void hook_text(void) {
+    if (text_move_count) script_place = follow(script_place);
+}
+
+/* ---- words ---- */
+static int letters_width(const uint8_t *c, int n, uint16_t font) {
+    int width = 0;
+    if (ARABIC) return arabic_width(c, n, font);
+    while (n--) width += width_of_letter(*c++, font);
+    return width;
+}
+
+/* Begins a new line if the word that comes next does not fit. text: address of the variable with the place;
+ * dictionary: the rest of an entry that is being printed */
+static void break_line(uint16_t text, uint32_t dictionary) {
+    if (current_window == NONE) return;
+    window_t *w = &WINDOWS[slot_of(current_window)];
+    uint32_t at = follow(LONG(text));
+    uint8_t word[256];
+    int n = 0, width = 0;
+    for (;;) {
+        uint8_t c = mem_peek(dictionary);
+        if (c) dictionary++;
+        else {
+            c = mem_peek(at++);
+            if (c >= 0x15 && c <= 0x17) {
+                static const uint32_t tables[3] = {0xC8CDED, 0xC8D1ED, 0xC8D5ED};
+                dictionary = peek24(tables[c - 0x15] + 4 * mem_peek(at++));
+                c = mem_peek(dictionary++);
+            }
+            if (text_move_count) at = follow(at);
+        }
+        if (c == C_SPACE || c < C_BLANK) break;
+        WORD(0x9660)++;                         /* so many letters need no other look */
+        if (c == C_BULLET) width += 8;
+        else if (n < 255) word[n++] = c;
+    }
+    width += letters_width(word, n, w->font) + (pen_x & 7);
+    if (w->column) width += (w->column - 1) * 8;
+    if (w->width * 8 < width) {
+        new_line();
+        line_was_full = 1;
+    }
+}
+
+/* a name, in a new line if it does not fit into this one */
+static void print_word(uint32_t text, uint16_t most) {
+    window_t *w = &WINDOWS[slot_of(current_window)];
+    uint16_t end = width_of(text, most) + (w->column - 1) * 8 + (pen_x & 7);
+    if (w->width * 8 < end) {
+        new_line();
+        line_was_full = 1;
+    }
+    print_string(text, most);
+}
+
+/* ---- numbers ---- */
+#define DIGITS_END 0x8960                       /* the last digit stands there */
+static int digits(uint32_t number) {
+    int n = 0;
+    do BYTE(DIGITS_END - n++) = number % 10; while (number /= 10);
+    return n;
+}
+
+static void print_number(uint32_t number) {
+    if (current_window == NONE) return;
+    if (number > 9999999) number = 9999999;
+    int n = digits(number), look = WINDOWS[slot_of(current_window)].digits;
+    if (!(look & 0x80) && (look & 15) + 1 > n) {        /* aligned at its end */
+        cpu.a = ((look & 15) + 1 - n) * 6;
+        call_game(0xC43D95);
+    }
+    if (ARABIC) {
+        uint8_t c[8];
+        for (int i = 0; i < n; i++) c[i] = BYTE(DIGITS_END + 1 - n + i) + LETTER_0;
+        print_left_to_right(c, n);
+        return;
+    }
+    for (int i = n - 1; i >= 0; i--) print(BYTE(DIGITS_END - i) + LETTER_0);
+}
+
+ENTRY(f_C445E1) { break_line(cpu.a, POINTER_ARGUMENT); }
+ENTRY(f_C447FB) { print_word(POINTER_ARGUMENT, cpu.a); }
+ENTRY(f_C10D7C, .keeps = A) { cpu.a = digits(ARGUMENT(long_t, 0x0E)); }
+ENTRY(f_C10DF6) { print_number(ARGUMENT(long_t, 0x0E)); }

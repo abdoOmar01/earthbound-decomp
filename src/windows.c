@@ -2,6 +2,7 @@
  * puts them into the picture's. */
 #include <string.h>
 #include "game.h"
+#include "texts.h"
 
 window_t *the_window(void) { return first_window == NONE ? NO_WINDOW : &WINDOWS[slot_of(current_window)]; }
 
@@ -156,7 +157,99 @@ void open_window(uint16_t id) {
     call_game(0xC07C5B);
 }
 
+/* ---- into the picture ---- */
+/* The picture's tile map has 32 columns. In Arabic it is filled from the right: all of it is mirrored, and the letters
+ * are drawn mirrored as well, so they come out right (arabic.c). */
+#define MIRRORED 0x4000
+static uint16_t *map_cell(int x, int y) {
+    int at = 32 * y + x;
+    return (uint16_t *)(wram + 0x7DFE) + (ARABIC ? at ^ 31 : at);
+}
+static void draw(int x, int y, uint16_t tile) { *map_cell(x, y) = ARABIC && tile ? tile ^ MIRRORED : tile; }
+
+enum { CORNER = 0x3C10, TOP, SIDE, JUNCTION, TITLE_END = 0x3C16, UPSIDE_DOWN = 0x8000 };
+static void draw_corner(int x, int y, uint16_t flip) {          /* on top of another frame they are joined */
+    uint16_t was = *map_cell(x, y), corner = CORNER | flip;
+    if (ARABIC && was) was ^= MIRRORED;
+    draw(x, y, !was || was == corner ? corner : JUNCTION | flip);
+}
+
+/* the letters of a title are drawn into 16 tiles of the picture's memory */
+static int title_tiles(const window_t *w) {
+    int length = 0;
+    while (w->title[length]) length++;
+    return (6 * length + 7) >> 3;
+}
+
+#define marked_window WORD(0x5E7A)      /* it has a sign in its frame: which page is shown */
+#define page_sign WORD(0x5E7C)
+static void draw_window(uint16_t slot) {
+    const window_t *w = &WINDOWS[slot];
+    int left = w->x, right = left + w->width + 1, y = w->y, x = left + 1, end = right;
+    draw_corner(left, y, 0);
+    if (w->title_slot) {
+        draw(x++, y, TITLE_END);
+        for (int i = 0, n = title_tiles(w); i < n; i++) draw(x++, y, 0x22E0 + 16 * (w->title_slot - 1) + i);
+        draw(x++, y, TITLE_END | MIRRORED);
+    }
+    int marked = w->id == marked_window && page_sign != NONE;
+    if (marked) end -= 4;
+    while (x < end) draw(x++, y, TOP);
+    if (marked) {
+        uint32_t tiles = peek24(0xC3E43C + 4 * page_sign);
+        for (int i = 0; i < 4; i++) draw(x++, y, peek16(tiles + 2 * i));
+    }
+    draw_corner(right, y, MIRRORED);
+    const uint16_t *cell = cells((window_t *)w, 0);
+    for (int row = 0; row < w->height; row++) {
+        draw(left, ++y, SIDE);
+        for (x = left + 1; x < right; x++) draw(x, y, *cell++ + 0x2000);
+        draw(right, y, SIDE | MIRRORED);
+    }
+    draw_corner(left, ++y, UPSIDE_DOWN);
+    for (x = left + 1; x < right; x++) draw(x, y, TOP | UPSIDE_DOWN);
+    draw_corner(right, y, UPSIDE_DOWN | MIRRORED);
+}
+
+static void draw_windows(void) {
+    if (BYTE(0x89C9)) call_game(0xC2077D);              /* how the party is */
+    for (uint16_t i = first_window; i != NONE; i = WINDOWS[i].next) draw_window(i);
+}
+
+void close_window(uint16_t id) {
+    if (id == NONE || slot_of(id) == NONE) return;
+    window_t *w = &WINDOWS[slot_of(id)];
+    if (current_window == id) current_window = NONE;
+    forget_options(id);
+    if (w->next == NONE) last_window = w->previous;
+    else WINDOWS[w->next].previous = w->previous;
+    if (w->previous == NONE) first_window = w->next;
+    else WINDOWS[w->previous].next = w->next;
+    w->id = NONE;
+    slot_of(id) = NONE;
+    uint16_t *c = cells(w, 0);
+    for (int i = 0; i < w->width * w->height; i++) {
+        if (c[i] != EMPTY_TILE && c[i]) free_tile(c[i]);
+        c[i] = EMPTY_TILE;
+    }
+    for (int y = 0; y < w->height + 2; y++)
+        for (int x = 0; x < w->width + 2; x++) draw(w->x + x, w->y + y, 0);
+    call_game(0xC45E96);
+    if (w->title_slot) title_owner(w->title_slot - 1) = NONE;
+    w->title_slot = 0;
+    windows_changed = 1;
+    if (marked_window == id) marked_window = NONE;
+    if (!BYTE(0x5E70)) {
+        call_game(0xC3E4E0);
+        call_game(0xC3E4CA);
+    }
+    line_was_full = 0;
+}
+
 /* ---- in place of the original functions ---- */
+ENTRY(f_C107AF) { draw_window(cpu.a); }
+ENTRY(f_C2087C) { draw_windows(); }
+ENTRY(f_C3E521) { close_window(cpu.a); }
 ENTRY(f_C436D7) { clear_row(cpu.a, cpu.x); }
 ENTRY(f_C43739) { erase_row(cpu.a, WINDOWS[slot_of(cpu.a)].row); }
 ENTRY(f_C437B8) { scroll(cpu.a); }

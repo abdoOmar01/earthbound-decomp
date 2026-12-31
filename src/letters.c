@@ -149,6 +149,8 @@ static font_t font_of(uint16_t n) {
 }
 static int index_of(uint8_t c) { return (c - FIRST_LETTER) & 0x7F; }
 
+int width_of_letter(uint8_t c, uint16_t font) { return mem_peek(font_of(font).widths + index_of(c)) + letter_gap; }
+
 int width_in_font(uint32_t text, uint16_t count, uint16_t font) {
     int width = 0;
     uint32_t widths = font_of(font).widths;

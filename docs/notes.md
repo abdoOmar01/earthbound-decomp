@@ -27,6 +27,19 @@ begins a battle (482, from `$D0:C60D`).
 
 `$C0:B7D8` is the main loop. At `$C0:B828` nothing else is going on; `runtime/testing.c` uses that moment for texts of its own.
 
+A message is what stands between commands that do something else. There are 5,932. To change one, `tools/assets.py` puts it
+into the fourth megabyte; `hook_text` at `$C1:87A7` looks up each address before a byte is read, and goes there and back. So no
+address in the scripts has to change. Before a word is printed, `$C4:45E1` measures it, up to the next space or command.
+
+The Japanese ROM has the same commands and nearly the same tables, so `tools/editable/pairs.py` can follow both from the tables
+on: 4,667 messages find their partner that way.
+
+## Letters and windows
+
+Letters are drawn into a strip of 52 columns at `$7E:3492`, and each column that fills up gets two tiles in the picture's
+memory (bits at `$1AD6`). Five fonts are described at `$C3:F054`: normal, Mr. Saturn's, battle, tiny, large. Up to 8 windows of
+82 bytes are at `$8650`, their tile maps at `$5E7E`; `$C1:07AF` puts them into the picture's at `$7DFE`. `src/game.h` has the fields.
+
 ## The next picture
 
 The vertical blank adds 1 to `$002B`; the game waits for that at `$C0:86FA`, `$8736`, `$874E`, `$875F` and `$885C`. `$000D` is the
