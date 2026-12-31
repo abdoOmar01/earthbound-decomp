@@ -14,7 +14,11 @@
 #include "wide.h"
 
 #define TITLE "EarthBound"
+#ifdef ARABIC
+#define NAME "earthbound-ar"            /* saves and settings of its own, as names in saves are written with other letters */
+#else
 #define NAME "earthbound"
+#endif
 
 uint16_t pad_state[2];
 long frame_no;
@@ -153,7 +157,7 @@ size_t io_state(uint8_t *buf, int save) {
 
 /* ---- battery save ---- */
 static void find_data_dir(void) {
-    char probe[1040];
+    char probe[1100];
     char *dir = SDL_GetBasePath();
     snprintf(data_dir, sizeof data_dir, "%s", dir ? dir : "");
     SDL_free(dir);
@@ -169,14 +173,14 @@ static void find_data_dir(void) {
     snprintf(quick_save_path, sizeof quick_save_path, "%s" NAME ".state", data_dir);
 }
 
-static char sram_path[1040];
+static char sram_path[1100];
 static uint8_t sram_saved[SRAM_SIZE];  /* what the file holds, or gets now */
 static SDL_Thread *sram_thread;         /* the disk can take longer than a frame */
 static SDL_atomic_t sram_written;
 static int sram_failed;
 
 static int sram_write(void) {
-    char tmp[1060];
+    char tmp[1110];
     snprintf(tmp, sizeof tmp, "%s.tmp", sram_path);
     FILE *f = fopen(tmp, "wb");
     if (!f) return 0;
@@ -674,7 +678,7 @@ int main(int argc, char **argv) {
         use_real_pixels();
         if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) < 0) { fprintf(stderr, "SDL_Init: %s\n", SDL_GetError()); return 1; }
         find_data_dir();
-        char ini[1040];
+        char ini[1100];
         snprintf(ini, sizeof ini, "%s" NAME ".ini", data_dir);
         settings_load(ini);
         if (opt_scale) settings.scale = opt_scale;
