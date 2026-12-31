@@ -71,6 +71,7 @@ hooks:
   # changed texts: src/text.c
   "C187A7": hook_text                   # the next byte of a script is read
   "C18B04": hook_letter                 # a letter of it is printed
+  "C148A4": hook_single_letter          # a letter by itself: the player's name is spelled near the end
   # in Arabic the picture is mirrored: src/arabic.c
   "C136C4": hook_long_word
   "C11BF8": hook_left_right

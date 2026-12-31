@@ -409,7 +409,7 @@ static uint32_t number_in_text(int kind) { return kind ? the_window()->argument 
 
 /* ---- words that depend on something ----
  *   WHO kind, address of one, address of the other         masculine or feminine
- *   COUNT kind, 4 addresses            for 1, 2, 3 to 10 and all other numbers
+ *   COUNT kind, 4 addresses            for 1, 2, 3 to 10 and all other numbers; kind + $80: a fifth one for 100, 101, 200...
  * made by tools/editable/translation.py. These numbers may also be a part of the game's commands, so there is a list */
 uint32_t choose_words(uint32_t at) {
     int lo = 0, hi = text_choice_count;
@@ -421,7 +421,9 @@ uint32_t choose_words(uint32_t at) {
     switch (mem_peek(at)) {
     case WHO: return peek24(at + 2 + 3 * is_feminine(mem_peek(at + 1)));
     case COUNT: {
-        uint32_t n = number_in_text(mem_peek(at + 1)), rest = n % 100;
+        int kind = mem_peek(at + 1);
+        uint32_t n = number_in_text(kind & 0x7F), rest = n % 100;
+        if (kind & 0x80 && n >= 100 && rest < 3) return peek24(at + 2 + 3 * 4);
         return peek24(at + 2 + 3 * (n == 1 ? 0 : n == 2 ? 1 : rest >= 3 && rest <= 10 ? 2 : 3));
     }
     }

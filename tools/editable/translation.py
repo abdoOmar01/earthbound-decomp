@@ -10,7 +10,8 @@ script/*.txt    What people say. One line for each message:
                   {i} {n} {N} {A} {T} {me}   an item, a number, the amount, attacker, target, the player's name
                   {boat 0}          any other command as in assets/script; a missing one is reported
                   {A:he/she}        depends on the attacker ({T: the target, {who: the hero {0})
-                  {N:1/2/3-10/more} depends on the amount ({n: the number)
+                  {N:1/2/3-10/more} depends on the amount ({n: the number); a fifth word is for 100, 101, 200...
+                  {$}               the number with the right word for dollars
                   ~                 the next pause of the original, | a new line
                 A line "ADDRESS = text" is taken as it is written, with \\n for a new line.
 names.txt       as assets/names.txt, but it may leave out what never appears
@@ -76,7 +77,12 @@ def show(text):
     return shorten(" / ".join(split(text)[1]))
 
 
+DOLLARS = "{n} {n:دولار/دولار/دولارات/دولارا/دولار}"
+
+
 def lengthen(text):
+    text = text.replace("{$}", DOLLARS)
+    text = re.sub("([%s])(?=[0-9A-Za-z$]|\\{(?:[0-4inNAT]|me|item [0-9A-F]+)\\})" % "".join(sorted(arabic.JOINS_NEXT)), r"\1ـ", text)
     return TOKEN.sub(lambda m: "{%s}" % SHORT.get(m[1], m[1]), text)
 
 
@@ -84,10 +90,15 @@ def with_breaks(words, original, where):
     first, old, seps, pauses = split(original)
     new = [p.strip() for p in words.split(" / ")]
     if len(new) != len(old):
-        raise Mistake("%s: %d paragraphs instead of %d" % (where, len(new), len(old)))
+        raise Mistake("%s: %d paragraphs instead of %d: %s" % (where, len(new), len(old), " / ".join(old)[:300]))
     out, pauses = first, iter(pauses)
     for n, sep in zip(new, seps):
         out += re.sub("~", lambda m: next(pauses, "{pause 0F}"), n) + sep
+    # some sentences are put together from several messages: the spaces between them stay
+    if original.endswith(" ") and new[-1]:
+        out += " "
+    if original.startswith(" ") and new[0] and new[0][0] not in ".،!؟:؛":
+        out = first + " " + out[len(first):]
     return lengthen(out).replace("|", "\n")
 
 
@@ -111,8 +122,8 @@ def encode(text, image, where):
     forms = m[2].split("/")
     if m[1] in WHO and len(forms) == 2:
         code = bytes([WHO_CODE, WHO[m[1]]])
-    elif m[1] in COUNT and len(forms) == 4:
-        code = bytes([COUNT_CODE, COUNT[m[1]]])
+    elif m[1] in COUNT and len(forms) in (4, 5):
+        code = bytes([COUNT_CODE, COUNT[m[1]] | (len(forms) == 5) << 7])
     else:
         raise Mistake("%s: cannot read %s" % (where, m[0]))
     at = len(before)

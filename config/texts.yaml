@@ -33,5 +33,5 @@ texts:
 
 # More scripts, behind those of the banks C5 to C9: from, to
 scripts:
-  - ["EF5917", "EFA2C9"]                        # battles
+  - ["EF4E20", "EFA2C9"]                        # what the PSI powers do; battles
   - ["EFA3B6", "EFA6D3"]                        # status, letters for a name
