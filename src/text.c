@@ -122,7 +122,8 @@ static void break_line(uint16_t text, uint32_t dictionary) {
             if (c == 0x1C) rest = at - 1;
             if (text_move_count) at = follow(at);
         }
-        if (c == C_SPACE || c < C_BLANK) break;
+        int initial = ARABIC && n == 2 && word[0] >= FIRST_ARABIC && word[1] == '.' + 0x30;    /* stays with the name behind it */
+        if ((c == C_SPACE && !initial) || c < C_BLANK) break;
         WORD(0x9660)++;                         /* so many letters need no other look */
         if (c == C_BULLET) width += 8;
         else if (n < 255) word[n++] = c;

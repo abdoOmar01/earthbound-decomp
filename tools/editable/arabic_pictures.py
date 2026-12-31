@@ -70,10 +70,17 @@ def room(place):
 
 
 def write(picture, rows, place, y, ink, line=None, shadow=None):
-    """place: "LEFT-RIGHT" = in the middle between them, or where the word ends at the right"""
+    """place: "LEFT-RIGHT" = in the middle between them, or where the word ends at the right.
+    If there is no room between them, long strokes become shorter: columns that are like the one before go"""
     width = len(rows[0])
     if "-" in place:
         a, b = map(int, place.split("-"))
+        columns = list(zip(*rows))
+        same = [x for x in range(1, width) if columns[x] == columns[x - 1] and any(columns[x])]
+        if 0 < width - (b - a) <= len(same):
+            gone = same[::2] + same[1::2]
+            rows = [[p for x, p in enumerate(r) if x not in gone[:width - (b - a)]] for r in rows]
+            width = b - a
         x = a + (b - a - width) // 2
         fits = x >= a
     else:

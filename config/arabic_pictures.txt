@@ -14,6 +14,7 @@
 # erase X Y WIDTH HEIGHT COLOR...   points of these colors become like the nearest others
 # small X Y COLOR WORDS          letters of config/arabic_tiny.txt. X is the right end; A-B: in the middle between A and B
 # low X Y COLOR WORDS            the same with 7 lines in place of 8
+#                                If a word is wider than A-B, its long strokes become shorter
 # lined X Y COLOR LINE WORDS     with a line around it
 # large X Y COLOR SHADOW WORDS   twice as large
 # text X Y COLOR WORDS           letters of config/arabic_font.txt, 16 lines; saturn: those of config/arabic_saturn.txt
@@ -309,13 +310,14 @@ lined 0-32 17 C 3 النار
 # and how many cells it has. Some have other sizes here:
 byte E12F0F 5E 00 04
 byte E12F12 62 00 09
-byte E12F15 6B 00 05
-byte E12F27 9C 00 03
-byte E12F2A 9F 00 07
-byte E12F2D A6 00 06
+byte E12F15 78 01 07
+byte E12F24 96 00 07
+byte E12F27 6B 00 03
+byte E12F2A 70 01 08
+byte E12F2D 9D 00 07
 byte E12F30 AC 00 0A
 byte E12F33 B6 00 0B
-byte E12F36 C1 00 05
+byte E12F36 A4 00 07
 byte E12F4B EE 00 07
 byte E12F4E F5 00 07
 byte E12F5D 20 01 06
@@ -340,43 +342,44 @@ fill 0 0 48 16 0
 text 0-48 0 1 بز بز
 == cells 26 8
 fill 0 0 64 16 0
-text 0-64 0 1 لاير إكس
+text 0-64 0 1 كذاب م  بالغ
+fill 22 11 2 2 1
 == cells 2E 4
 fill 0 0 32 16 0
 text 0-32 0 1 فرانك
 == cells 32 9
 fill 0 0 72 16 0
 text 0-72 0 1 عصابة القرش
-== cells 3B 5
-fill 0 0 40 16 0
-text 0-40 0 1 بيركل
+== cells 148 7
+fill 0 0 56 16 0
+text 0-56 0 1 العمدة لامع
 == cells 40 8
 fill 0 0 64 16 0
-text 0-64 0 1 سترونغ
+text 0-64 0 1 النقيب جبار
 == cells 48 10
 fill 0 0 80 16 0
 text 0-80 0 1 شرطة {onett}
-== cells 66 6
-fill 0 0 48 16 0
-text 0-48 0 1 أبل كيد
-== cells 6C 3
+== cells 66 7
+fill 0 0 56 16 0
+text 0-56 0 1 فتى التفاح
+== cells 3B 3
 fill 0 0 24 16 0
 text 0-24 0 1 الفأر
-== cells 6F 7
+== cells 140 8
+fill 0 0 64 16 0
+text 0-64 0 1 فتى البرتقال
+== cells 6D 7
 fill 0 0 56 16 0
-text 0-56 0 1 أورانج كيد
-== cells 76 6
-fill 0 0 48 16 0
-text 0-48 0 1 إيفردريد
+text 0-56 0 1 السيد رهيب
 == cells 7C 10
 fill 0 0 80 16 0
 text 0-80 0 1 الهاربون الخمسة
 == cells 86 11
 fill 0 0 88 16 0
 text 0-88 0 1 جماعة {happy}
-== cells 91 5
-fill 0 0 40 16 0
-text 0-40 0 1 كاربينتر
+== cells 74 7
+fill 0 0 56 16 0
+text 0-56 0 1 السيد دهان
 == cells 96 8
 fill 0 0 64 16 0
 text 0-64 0 1 قرد الفقاعة
@@ -476,25 +479,24 @@ small 1-22 3 5 ممنوع
 
 # Apple Kid
 sprite D45080 4 4
-erase 5 10 24 11 1
-small 2-31 8 1 أبل
-small 2-31 15 1 كيد
+erase 5 10 24 12 1
+small 23 8 1 فتى
+small 28 15 1 تفاح
 
 # Orange Kid
 sprite D44E80 4 4
 fill 3 9 26 7 7
-fill 10 16 12 5 7
-small 2-31 8 F أورانج
-small 2-30 15 F كيد
+fill 10 16 12 6 7
+low 26 6 F فتى
+low 4-28 14 F برتقال
 
-# Burglin Park; its Arabic name has no room, so only the thieves
+# Burglin Park
 sprite D44880 4 4
-fill 4 3 21 8 C
-fill 7 11 18 1 C
-fill 8 16 17 6 C
-small 4-26 3 5 لصوص
-fill 11 17 11 1 2
-fill 8 19 14 1 2
+fill 4 3 23 8 C
+fill 3 11 23 10 C
+fill 2 21 23 3 C
+small 4-27 5 5 منتزه
+small 25 15 5 لصوص
 
 # hotel
 sprite D44680 4 4

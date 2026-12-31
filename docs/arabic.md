@@ -20,6 +20,8 @@ Those beside people (naming, the summary) are moved, so that they stand where th
 outside of windows (titles, names under the numbers, the prologue, coffee and tea, the wall in Lumine Hall, the staff) is laid
 out as a whole line first.
 
+An initial stays in one line with the name behind it, because some names only make a joke together (`break_line` in `src/text.c`).
+
 Letters that do not join have one empty column between them, and two beside an alef or a lam (`gap_behind` in `src/arabic.c`, `gaps` in
 `tools/editable/arabic.py`); the letters of 8 lines always have one. No letter may be wider than 16 points.
 
