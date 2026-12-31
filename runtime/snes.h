@@ -36,14 +36,18 @@ extern regs_t cpu;
 #define ARABIC 0                        /* 1: the Arabic version */
 #endif
 /* In the Arabic version the tiles of the map from FIRST_SIGN on are not in front of people. The second pictures of those tiles,
-   $200 later, are signs (tools/editable/arabic_signs.py), and these are in front, but not the ones from FLAT_SIGN on. */
-enum { FIRST_SIGN = 0x114, FLAT_SIGN = 0x356 };
+   $200 later, are signs (tools/editable/arabic_signs.py), and these are in front, but not the ones from FLAT_SIGN on, nor any of
+   the picture set for shops. */
+enum { FIRST_SIGN = 0x114, FLAT_SIGN = 0x356, SHOPS = 12 };
 #define ROM_SIZE 0x400000               /* the last quarter is empty in the original (it repeats the third) */
 #define WRAM_SIZE 0x20000
 #define SRAM_SIZE 0x2000
 extern const uint8_t rom[ROM_SIZE];
 extern uint8_t wram[WRAM_SIZE];         /* $7E-$7F, the first 8 KB also at $0000 */
 extern uint8_t sram[SRAM_SIZE];         /* battery save, $6000-$7FFF of the banks $20-$3F: the same in each of them */
+
+/* is this tile of the map a sign in front of people? $4372: the picture set */
+static inline int sign_in_front(int tile) { return tile >= 0x200 + FIRST_SIGN && tile < FLAT_SIGN && wram[0x4372] != SHOPS; }
 
 uint8_t mem_read(uint32_t a);
 void mem_write(uint32_t a, uint8_t v);

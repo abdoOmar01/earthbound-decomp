@@ -291,7 +291,7 @@ void hook_sign_tiles(void) { if (ARABIC) cpu.x = 0x4C0; }      /* bytes; config/
 /* is this tile of the map in front of people? $12: its number and colors for the front layer, whose tiles are $200 later */
 void hook_front(void) {
     if (!ARABIC || cpu.a < FIRST_SIGN) return;
-    int sign = cpu.a >= 0x200 + FIRST_SIGN && cpu.a < FLAT_SIGN;
+    int sign = sign_in_front(cpu.a);
     if (sign) WORD(cpu.d + 0x12) -= 0x200;
     cpu.a = sign ? 0 : 0x180;
 }

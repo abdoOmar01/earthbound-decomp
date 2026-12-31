@@ -9,23 +9,25 @@ SIGNS = {".": 0, ":": 1, "o": 2, "#": 3}
 
 
 # ---- words from the small letters ----
-def small(text, letters=None):
-    """-> 8 rows of 0 and 1"""
+def small(text, letters=None, numbered=False):
+    """-> 8 rows of 0 and 1; numbered: of 0 and the number of the letter, from 1 on as they are read"""
     letters = letters or arabic.read_tiny()
+    number = sum(len(arabic.shaped(word)) for word in text.split())
     rows = [[] for _ in next(iter(letters.values()))]
     for word in reversed(text.split()):
         if rows[0]:
             rows = [r + [0, 0, 0] for r in rows]
         for what, form in reversed(arabic.shaped(word)):
             space = [0] if form in ("alone", "first") and rows[0] else []
-            rows = [r + list(l) + space for r, l in zip(rows, letters[what, form])]
+            rows = [r + [p and (number if numbered else p) for p in l] + space for r, l in zip(rows, letters[what, form])]
+            number -= 1
     ink = [x for x in range(len(rows[0])) if any(r[x] for r in rows)]
     return [r[ink[0]:ink[-1] + 1] for r in rows]
 
 
-def normal(text):
+def normal(text, numbered=False):
     """16 rows, the letters of the texts"""
-    return small(text, arabic.letters())
+    return small(text, arabic.letters(), numbered)
 
 
 def wavy(text):

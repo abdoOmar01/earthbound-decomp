@@ -1,6 +1,7 @@
 # The signs on the map, see tools/editable/arabic_signs.py. Column and row of the first tile, tiles (or 5x2), word.
 # down, right, left: one letter below the other, straight or to a side; column and row of the upper one, number of tiles.
 # There the word should have as many letters as the original has, so that no square stays empty.
+# large: with the letters of the texts, see "in shops".
 # between: the upper and lower 4 lines of points stay as they are. swap: exchange the colors that the tool finds.
 
 # Onett
@@ -100,25 +101,23 @@ between 743 333 16x2 المتحف
 81 287 4 متجر
 swap 39 606 4 مختبر
 
-# in houses
-907 164 6 مخبز
-557 676 6 مخبز
-975 178 7x2 صيدلية
-877 210 10 صيدلية
-940 305 6x2 صيدلية
-582 760 6 رياضة
-563 761 4 ألعاب
-634 782 4 متجر
-627 782 4 أدوات
-562 811 6 برغر
-578 811 4 طعام
-878 869 4 متجر
-837 895 6 مخبز
-818 903 6 برغر
-876 945 5 متجر
-877 946 5 دراجات
-916 1057 3 محطة
-917 1059 7 حافلات
+# in shops: "large", the tiles of the original letters, where the new ones begin (in points, from there), a tile that shows
+# what is behind them, or just its upper or lower half
+large 907 164 6 0 906,164 مخبز
+large 975 178 7x2 -1 974,178 صيدلية
+large 877 210 10 -4 876,210 صيدلية
+large 940 305 6x2 -1 939,305 صيدلية
+large 582 760 6 -1 583,761,upper رياضة
+large 563 761 4 -5 563,760,lower ألعاب
+large 634 782 4 -4 634,781,lower متجر
+large 627 782 4 -7 627,781,lower أدوات
+large 562 811 6 -4 563,810,lower برغر
+large 578 811 4 -4 578,812,upper طعام
+large 878 869 4 -3 878,868,lower متجر
+large 837 895 6 -3 837,894,lower مخبز
+large 818 903 6 -4 818,902,lower برغر
+large 876 945 6x2 -1 875,945 دراجات
+large 916 1057 8x3 3 919,1057 محطة حافلات
 
 # stop
 between 213 145 2x2 قف

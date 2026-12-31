@@ -38,7 +38,7 @@ static uint16_t tile_at(int x, int y, uint8_t *empty) {
 }
 /* the second one, in front of people, is made from it */
 static int tile_above(uint16_t t) {
-    if (ARABIC && (t & 0x3FF) >= 0x200 + FIRST_SIGN && (t & 0x3FF) < FLAT_SIGN) return (t - 0x200) | 0x2000;
+    if (ARABIC && sign_in_front(t & 0x3FF)) return (t - 0x200) | 0x2000;
     return (t & 0x3FF) < (ARABIC ? FIRST_SIGN : 0x180) ? t | 0x2000 : -1;
 }
 
@@ -109,6 +109,7 @@ int wide_tile(const ppu_regs_t *r, int bg, int x, int y) {
     if ((base == 0x58 || base == 0x5C || base == 0x0C) && (tiles == 0x0610 || tiles == 0x3106)) return ppu_map_entry(r, bg, x >> 3, y >> 3);
     /* a town map: its checked border goes on. The first row has nothing else */
     if (r->bgsc[0] == 0x30 && bg == 0) return ppu_map_entry(r, bg, (x >> 3 ^ y >> 3) & 1, 0);
+    if (ARABIC && r->bgmode == 0x0B && bg == 0) return ppu_map_entry(r, bg, 0, y >> 3);     /* the title: its red bands go on */
     return -1;
 }
 
