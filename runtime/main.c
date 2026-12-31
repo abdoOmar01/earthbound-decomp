@@ -688,7 +688,7 @@ int main(int argc, char **argv) {
     steady = settings.steady && !opt_original;
     fixes = settings.fixes && !opt_original && !opt_no_fixes;
     fix_defense = settings.fix_defense;
-    run_mode = opt_verify ? RUN_VERIFY : opt_original || opt_no_c ? RUN_ORIGINAL : RUN_C;
+    run_mode = ARABIC ? RUN_C : opt_verify ? RUN_VERIFY : opt_original || opt_no_c ? RUN_ORIGINAL : RUN_C;     /* Arabic needs the C */
     all_sprites = settings.all_sprites && !opt_original;
     apu_silent = opt_headless && !wav_f;
     native_init();

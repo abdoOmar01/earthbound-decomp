@@ -32,6 +32,9 @@ typedef struct {
 extern regs_t cpu;
 
 /* ---- memory ---- */
+#ifndef ARABIC
+#define ARABIC 0                        /* 1: the Arabic version */
+#endif
 #define ROM_SIZE 0x400000               /* the last quarter is empty in the original (it repeats the third) */
 #define WRAM_SIZE 0x20000
 #define SRAM_SIZE 0x2000

@@ -18,7 +18,7 @@ static uint32_t moved_to(uint32_t at) {
 uint32_t follow(uint32_t at) {
     at &= 0xFFFFFF;
     for (uint32_t to; ;) {
-        if (ARABIC && at >= 0xF00000 && (to = choose_words(at))) at = to;
+        if (ARABIC && (to = choose_words(at))) at = to;
         else if ((to = moved_to(at))) at = to;
         else return at;
     }
@@ -28,6 +28,9 @@ uint32_t follow(uint32_t at) {
 #define script_place LONG(WORD((uint16_t)(cpu.d + 0x12)))
 void hook_text(void) {
     if (text_move_count) script_place = follow(script_place);
+}
+void hook_letter(void) {
+    if (ARABIC) text_ahead = script_place;
 }
 
 /* ---- words ---- */
@@ -94,7 +97,7 @@ static void print_number(uint32_t number) {
     if (current_window == NONE) return;
     if (number > 9999999) number = 9999999;
     int n = digits(number), look = WINDOWS[slot_of(current_window)].digits;
-    if (!(look & 0x80) && (look & 15) + 1 > n) {        /* aligned at its end */
+    if (!(look & 0x80) && (look & 15) + 1 > n && !ARABIC) {      /* aligned at its end; in Arabic it is so without this */
         cpu.a = ((look & 15) + 1 - n) * 6;
         call_game(0xC43D95);
     }
@@ -107,6 +110,34 @@ static void print_number(uint32_t number) {
     for (int i = n - 1; i >= 0; i--) print(BYTE(DIGITS_END - i) + LETTER_0);
 }
 
+/* "$", the number and the sign for cents, at the end of the line */
+static void print_money(uint32_t money) {
+    if (current_window == NONE) return;
+    uint8_t before = BYTE(0x5E75), c[9] = {'$' + 0x30};
+    BYTE(0x5E75) = 0;
+    window_t *w = &WINDOWS[slot_of(current_window)];
+    int n = digits(money), row = w->row;
+    for (int i = 0; i < n; i++) c[1 + i] = BYTE(DIGITS_END + 1 - n + i) + LETTER_0;
+    int width = letters_width(c, n + 1, w->font) + letter_gap;
+    in_pixels = 1;
+    if (ARABIC) {
+        int column = w->width - 1 - (width + 7) / 8;
+        move_to(column, row);
+        print_sign(C_CENTS);
+        move_to(column + 1, row);
+        print_left_to_right(c, n + 1);
+        in_pixels = 0;
+    } else {
+        move_to_pixel(8 * (w->width - 1) - width, row);
+        for (int i = 0; i <= n; i++) print(c[i]);
+        in_pixels = 0;
+        move_to(w->width - 1, row);
+        print_sign(C_CENTS);
+    }
+    BYTE(0x5E75) = before;
+}
+
+ENTRY(f_C4507C) { print_money(ARGUMENT(long_t, 0x0E)); }
 ENTRY(f_C445E1) { break_line(cpu.a, POINTER_ARGUMENT); }
 ENTRY(f_C447FB) { print_word(POINTER_ARGUMENT, cpu.a); }
 ENTRY(f_C10D7C, .keeps = A) { cpu.a = digits(ARGUMENT(long_t, 0x0E)); }

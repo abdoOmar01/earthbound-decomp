@@ -2,6 +2,7 @@
  * columns are given tiles in the picture's memory as they fill up. */
 #include <string.h>
 #include "game.h"
+#include "texts.h"
 
 #define BACKGROUND 0xFF                 /* color 3; letters are cut out of it */
 
@@ -93,7 +94,10 @@ end:
     w->row = row;
 }
 
-void forget_letters(void) { shown_upper = shown_x = 0; }
+void forget_letters(void) {
+    shown_upper = shown_x = 0;
+    if (ARABIC) arabic_begins();
+}
 
 /* The next letter begins in a column of its own */
 void new_column(void) {
@@ -101,6 +105,7 @@ void new_column(void) {
     else pen_x = pen_column = 0;
     shown_upper = 0;
     shown_x = pen_x;
+    if (ARABIC) arabic_begins();
 }
 
 static void skip_pixels(int n) {
@@ -143,7 +148,7 @@ void begin_option(const option_t *o) {
 }
 
 /* ---- fonts ---- */
-static font_t font_of(uint16_t n) {
+font_t font_of(uint16_t n) {
     uint32_t at = 0xC3F054 + 12 * n;
     return (font_t){peek24(at), peek24(at + 4), peek16(at + 8), peek16(at + 10)};
 }
@@ -154,6 +159,11 @@ int width_of_letter(uint8_t c, uint16_t font) { return mem_peek(font_of(font).wi
 int width_in_font(uint32_t text, uint16_t count, uint16_t font) {
     int width = 0;
     uint32_t widths = font_of(font).widths;
+    if (ARABIC) {
+        uint8_t c[64];
+        for (int i = 0; i < 64 && i < count; i++) c[i] = mem_peek(text + i);
+        return arabic_width(c, count < 64 ? count : 64, font);
+    }
     while (count--) width += mem_peek(widths + index_of(mem_peek(text++))) + letter_gap;
     return width;
 }
@@ -180,6 +190,11 @@ void print_letter(uint16_t font, uint16_t c) {
         line_was_full = 0;
     }
     last_letter = c;
+    if (ARABIC) {
+        print_arabic(font, c);
+        show_letters();
+        return;
+    }
     font_t f = font_of(font);
     int width = mem_peek(f.widths + index_of(c)) + letter_gap;
     uint32_t picture = f.pictures + index_of(c) * f.size;
@@ -200,6 +215,7 @@ static void after_letter(int silent) {
 void print(uint16_t c) {
     if (current_window == NONE) return;
     print_letter(WINDOWS[slot_of(current_window)].font, c);
+    if (ARABIC) text_ahead = 0;
     after_letter(c == C_BLANK || c == C_SPACE);
 }
 
@@ -223,10 +239,35 @@ static void center(uint32_t text, uint16_t most) {
 
 void print_string(uint32_t text, uint16_t most) {
     if (BYTE(0x5E74)) center(text, most);
-    for (uint8_t c; (c = mem_peek(text)) && most; text++, most--) print(c);
+    for (uint8_t c; (c = mem_peek(text)) && most; text++, most--) {
+        if (ARABIC) text_ahead = most > 1 ? text + 1 : 0;
+        print(c);
+    }
+}
+
+/* ---- titles ---- */
+static void to_picture(uint16_t to, uint16_t column) { copy_to_picture(to, 0x3492 + 32 * column, 16); }
+
+/* The title of a window: tiny letters, one line of tiles in the picture's memory */
+static void print_title(uint16_t text, uint16_t to) {
+    new_column();
+    uint16_t column = pen_column;
+    int count;
+    if (ARABIC) count = (draw_small(0x7E0000 | text, 1, 1) + 7) >> 3;
+    else {
+        font_t f = font_of(TINY_FONT);
+        for (count = 0; BYTE(text + count); count++) draw_letter(6, f.height, f.pictures + index_of(BYTE(text + count)) * f.size);
+    }
+    for (; count; count--, to += 8) {
+        to_picture(to, column);
+        if (++column == LETTER_COLUMNS) column = 0;
+    }
+    call_game(0xC08756);
+    call_game(0xC08756);
 }
 
 /* ---- in place of the original functions ---- */
+ENTRY(f_C444FB) { print_title(cpu.a, cpu.x); }
 ENTRY(f_C44AF7) { free_tile(cpu.a); }
 ENTRY(f_C44E4D) { let_tile_go(cpu.a); }
 ENTRY(f_C44B3A) { draw_letter(cpu.a, cpu.x, POINTER_ARGUMENT); }

@@ -27,10 +27,17 @@ FREE = 0x300000, 0x3F0000                       # the last 64 KB are for runtime
 class Image:
     """the ROM that is being made"""
     def __init__(self, rom):
-        self.original, self.data, self.room, self.moves = rom, bytearray(rom), FREE[0], []
+        self.original, self.data, self.room, self.moves, self.choices = rom, bytearray(rom), FREE[0], [], []
+        self.extra = ""                         # more C source
+
+    def reserve(self, size):
+        """what is added next must not go over the end of a bank: the game counts with 16 bits"""
+        if (self.room & 0xFFFF) + size > 0x10000:
+            self.room = (self.room | 0xFFFF) + 1
 
     def add(self, data):
         """-> address in the fourth megabyte"""
+        self.reserve(len(data))
         if self.room + len(data) > FREE[1]:
             raise SystemExit("The changed texts do not fit into the fourth megabyte")
         if len(self.data) < 0x400000:
@@ -46,10 +53,11 @@ class Image:
         self.moves += [(begin | 0xC00000, at), (at + len(data), end | 0xC00000)]
 
     def table(self):
-        moves = sorted(self.moves)
+        moves, choices = sorted(self.moves), sorted(self.choices)
         return ('/* Made by tools/assets.py: where changed texts are, and where the script goes on behind them */\n#include "texts.h"\n'
                 "const text_move_t text_moves[] = {\n%s    {0, 0}\n};\nconst int text_move_count = %d;\n"
-                % ("".join("    {0x%06X, 0x%06X},\n" % m for m in moves), len(moves)))
+                "const uint32_t text_choices[] = {%s0};\nconst int text_choice_count = %d;\n"
+                % ("".join("    {0x%06X, 0x%06X},\n" % m for m in moves), len(moves), "".join("0x%06X, " % c for c in choices), len(choices)))
 
 
 def write(path, text):
@@ -129,13 +137,13 @@ def main():
             for a, b in s.messages():
                 image.move(a, b, script.plain(s, a, b))
     os.makedirs(args.folder, exist_ok=True)
-    for name, data in (("game.sfc", bytes(image.data)), ("texts.c", image.table().encode())):
+    for name, data in (("game.sfc", bytes(image.data)), ("texts.c", (image.table() + image.extra).encode())):
         path = os.path.join(args.folder, name)
         if not os.path.exists(path) or open(path, "rb").read() != data:
             with open(path, "wb") as f:
                 f.write(data)
     if image.moves:
-        print("%d changed texts, %d KB" % (len(image.moves) // 2, (image.room - FREE[0]) // 1024))
+        print("%d changed texts, %d KB" % (sum(m[0] < 0xF00000 for m in image.moves), (image.room - FREE[0]) // 1024))
 
 
 if __name__ == "__main__":

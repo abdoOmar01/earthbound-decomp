@@ -70,6 +70,44 @@ hooks:
   "C081C0": hook_sprites_shown
   # changed texts: src/text.c
   "C187A7": hook_text                   # the next byte of a script is read
+  "C18B04": hook_letter                 # a letter of it is printed
+  # in Arabic the picture is mirrored: src/arabic.c
+  "C136C4": hook_long_word
+  "C11BF8": hook_left_right
+  "C11C65": hook_left_right
+  "C11CC7": hook_left_right
+  "C11D1E": hook_left_right
+  "C1E818": hook_left_right
+  "C1E86F": hook_left_right
+  "C1E8DB": hook_left_right
+  "C1E8FE": hook_left_right
+  "C1FE4B": hook_thing_name
+  "C120FF": hook_after_to
+  "C11107": hook_picked_digits
+  "C195B1": hook_level_place
+  "C197CF": hook_next_level_place
+  "C195E6": hook_hp_now
+  "C19614": hook_hp_most
+  "C19632": hook_pp_now
+  "C19660": hook_pp_most
+  "C47D69": hook_box_name
+  "C20501": hook_box_width
+  "C205A5": hook_box_width
+  "C4E6B8": hook_cast_name
+  "C4EE3A": hook_credits_name
+  "C49DD6": hook_story_text
+  "C49F04": hook_place_text
+  "C48A50": hook_wall_text
+  "C48AF8": hook_wall_shown
+  "C10219": hook_window_cells
+  "C1026D": hook_window_cells
+  "C102C6": hook_window_cells
+  "C11B86": hook_window_cells
+  "C11BAF": hook_window_cells
+  "C1267F": hook_window_cells
+  "C12A14": hook_window_cells
+  "C1E7B0": hook_window_cells
+  "C1E7D9": hook_window_cells
   # mistakes of the game: runtime/fixes.c
   "C17571": fix_sum
   "C175D2": fix_sum

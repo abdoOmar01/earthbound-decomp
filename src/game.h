@@ -67,8 +67,9 @@ _Static_assert(sizeof(option_t) == 45, "option_t");
 typedef struct __attribute__((packed)) { uint32_t widths, pictures; uint16_t size, height; } font_t;    /* ROM, $C3:F054 */
 #define FIRST_LETTER 0x50
 enum { NORMAL_FONT, SATURN_FONT, BATTLE_FONT, TINY_FONT, LARGE_FONT };
-enum { C_BLANK = 0x20, C_CURSOR = 0x21, C_CURSOR_2 = 0x22, C_BULLET = 0x2F, C_SPACE = 0x50, C_AT = 0x70 };
+enum { C_BLANK = 0x20, C_CURSOR = 0x21, C_CURSOR_2 = 0x22, C_CENTS = 0x24, C_BULLET = 0x2F, C_SPACE = 0x50, C_AT = 0x70 };
 #define EMPTY_TILE 0x40
+#define MIRRORED 0x4000                 /* a tile in a tile map */
 
 #define LETTER_COLUMNS 52
 #define letter_columns(n) (wram + 0x3492 + 32 * (n))    /* letters are drawn here, 8 pixels wide and 16 high each */
@@ -80,17 +81,20 @@ enum { C_BLANK = 0x20, C_CURSOR = 0x21, C_CURSOR_2 = 0x22, C_BULLET = 0x2F, C_SP
 #define letter_gap BYTE(0x5E6D)
 #define line_was_full BYTE(0x5E75)                      /* a new line has begun by itself: no spaces there */
 #define last_letter BYTE(0x5E76)
+#define HERO(n) (0x99CE + 0x5F * ((n) - 1))             /* their names are at the beginning, 5 letters */
 #define pixels_to_skip BYTE(0x5E72)
 #define used_tiles(n) WORD(0x1AD6 + 2 * (n))            /* a bit for each of 1024 tiles */
 
 #define windows_changed BYTE(0x9623)
 #define no_waiting BYTE(0x9622)
+#define in_pixels BYTE(0x5E71)                          /* so the places in the texts are meant, as in a table */
 #define text_delay WORD(0x9625)
 #define bullets WORD(0x964D)                            /* 0: as written, 1: none, 2: blank */
 #define text_sound WORD(0x964F)                         /* 0: unless `bullets`, 2: always, 3: never */
 
 /* ---- functions ---- */
 /* letters.c */
+font_t font_of(uint16_t n);
 void free_tile(uint16_t tile);
 void let_tile_go(uint16_t tile);
 uint16_t find_tile(void);

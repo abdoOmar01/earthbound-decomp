@@ -54,9 +54,11 @@ def read(text, path):
     return out
 
 
-def pack(image, text, path, letters=None):
+def pack(image, text, path, letters=None, longer=None):
+    """longer(data) -> the bytes for a word that is too long for its place, or None"""
     codes = letters or {v: k for k, v in ENGLISH.items()}
     known = {at: (size, ends) for _, at, size, ends in places()}
+    group = {at: name for name, at, _, _ in places()}
     for at, words in read(text, path).items():
         if at not in known:
             raise Mistake("%s: nothing stands at %06X" % (path, at | 0xC00000))
@@ -65,6 +67,8 @@ def pack(image, text, path, letters=None):
             data = encode(words.replace("_", " "), codes)
         except ValueError as e:
             raise Mistake("%s, %06X: %s" % (path, at | 0xC00000, e))
+        if len(data) > size - ends and longer:
+            data = longer(group[at], data) or data
         if len(data) > size - ends:
             raise Mistake("%s, %06X: %r has %d letters, there is room for %d" % (path, at | 0xC00000, words, len(data), size - ends))
         old = image.original[at:at + size]

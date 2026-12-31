@@ -56,6 +56,7 @@ void put_sign(uint16_t id, uint16_t c, uint16_t look) {
     }
     uint16_t *cell = cells(w, row) + column;
     cell[0] = (c & 15) + (c & 0xFFF0) * 2 + (c == C_CURSOR_2 ? 0xC00 : look);
+    if (ARABIC && (c == C_CURSOR_2 || c == C_CENTS)) cell[0] ^= MIRRORED;       /* these are letters: not as in a mirror */
     cell[w->width] = cell[0] + 16;
     column++;
 end:
@@ -160,7 +161,6 @@ void open_window(uint16_t id) {
 /* ---- into the picture ---- */
 /* The picture's tile map has 32 columns. In Arabic it is filled from the right: all of it is mirrored, and the letters
  * are drawn mirrored as well, so they come out right (arabic.c). */
-#define MIRRORED 0x4000
 static uint16_t *map_cell(int x, int y) {
     int at = 32 * y + x;
     return (uint16_t *)(wram + 0x7DFE) + (ARABIC ? at ^ 31 : at);
@@ -177,6 +177,7 @@ static void draw_corner(int x, int y, uint16_t flip) {          /* on top of ano
 /* the letters of a title are drawn into 16 tiles of the picture's memory */
 static int title_tiles(const window_t *w) {
     int length = 0;
+    if (ARABIC) return (draw_small(0x7E0000 | (uint32_t)(w->title - wram), 1, 0) + 7) >> 3;
     while (w->title[length]) length++;
     return (6 * length + 7) >> 3;
 }

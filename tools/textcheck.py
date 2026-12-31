@@ -38,7 +38,7 @@ def build():
 
 def start_state(exe, path):
     """a quiet moment in the hero's room"""
-    replay = os.path.join(regress.ROOT, "tests", "replays", "room.txt")
+    replay = os.path.join(regress.ROOT, "tests", "replays", "room_ar.txt" if "earthbound-ar" in exe else "room.txt")
     subprocess.run([exe, "--headless", "--original", "--frames", str(START + 1), "--replay", replay, "--save-at", str(START), path], check=True)
 
 
