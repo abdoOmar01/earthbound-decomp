@@ -86,6 +86,8 @@ def look(map, cells, across, lines):
     rest = {c: n for c, n in count.items() if c != behind}
     if not rest:
         raise Mistake("nothing is written there")
+    if not lines(cells[0], 0):                      # between: what is most
+        return behind, max(rest, key=rest.get)
     many = max(rest.values())
     return behind, max((c for c in rest if rest[c] * 3 >= many), key=lambda c: contrast(c, behind))
 
@@ -105,8 +107,9 @@ def draw(map, cells, columns, ink, edge=0, swap=False):
         paper, pen = find(c, palette, behind), find(c, palette, letters)
         if edge:
             palette, paper, pen = c.palette, find(c, c.palette, behind), find(c, c.palette, letters)
-        points = [[pen if ink[row[id(c)] + y][i % columns * 8 + x] else paper for x in range(8)] if lines(c, y) else c.points[y]
-                  for y in range(8)]
+        clean = lambda p: paper if p == pen or not edge else p       # with an edge other colors stay
+        points = [[pen if ink[row[id(c)] + y][i % columns * 8 + x] else clean(c.points[y][x]) for x in range(8)]
+                  if lines(c, y) else c.points[y] for y in range(8)]
         front = bool(c.front and any(any(r) for r in c.front))
         result.append((c, palette, points, front))
     return result

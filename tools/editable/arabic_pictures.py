@@ -148,6 +148,9 @@ class Block:
             tile, columns, rows = int(words[0], 16), int(words[1]), int(words[2])
             tiles = [[tile + 16 * y + x for x in range(columns)] for y in range(rows)]
         self.places = [[t * 8 * self.bits for t in row] for row in tiles]
+        return self.lines()
+
+    def lines(self):
         lines = []
         for row in self.places:
             tiles = [get_tile(self.data, at, self.bits) for at in row]
@@ -159,6 +162,20 @@ class Block:
             for u, at in enumerate(row):
                 rows = [(r[::-1] if self.mirrored else r)[8 * u:8 * u + 8] for r in picture[8 * v:8 * v + 8]]
                 self.data[at:at + 8 * self.bits] = tile_bytes(rows, self.bits)
+
+
+class Sprite(Block):
+    """a sprite: not packed, 16 colors, its tiles stand in the ROM row by row"""
+    def __init__(self, rom, words):
+        self.at, self.bits = int(words[0], 16), 4
+        self.columns, self.rows = int(words[1]), int(words[2])
+        begin = self.at & 0x3FFFFF
+        self.data = bytearray(rom[begin:begin + 32 * self.columns * self.rows])
+
+    def begin(self, words):
+        self.mirrored = False
+        self.places = [[32 * (self.columns * y + x) for x in range(self.columns)] for y in range(self.rows)]
+        return self.lines()
 
 
 class Screen(Block):
@@ -199,6 +216,9 @@ class Screen(Block):
             self.data[at:at + 2] = (self.entry(x, y) & 0x3C00 | known[tile]).to_bytes(2, "little")
 
 
+KINDS = {"block": Block, "sprite": Sprite, "screen": Screen}
+
+
 def pack(image):
     block, picture, blocks, row = None, None, [], 0
 
@@ -215,12 +235,14 @@ def pack(image):
             if not words or line.startswith("# ") or line == "#":
                 continue
             try:
-                if words[0] in ("block", "screen", "==", "byte", "end"):
+                if words[0] in ("block", "screen", "sprite", "==", "byte", "end"):
                     finish()
                     picture, row = None, 0
-                if words[0] in ("block", "screen"):
-                    block = (Block if words[0] == "block" else Screen)(image.original, words[1:])
+                if words[0] in KINDS:
+                    block = KINDS[words[0]](image.original, words[1:])
                     blocks.append(block)
+                    if words[0] == "sprite":
+                        picture = block.begin([])
                 elif words[0] == "byte":
                     at, values = int(words[1], 16) & 0x3FFFFF, bytes.fromhex("".join(words[2:]))
                     image.data[at:at + len(values)] = values
@@ -234,4 +256,7 @@ def pack(image):
             except (ValueError, IndexError, KeyError, TypeError, AttributeError) as e:
                 raise Mistake("%s, line %d: %s" % (os.path.relpath(FILE, arabic.HERE), number, e))
     for b in blocks:
+        if isinstance(b, Sprite):
+            image.data[b.at & 0x3FFFFF:(b.at & 0x3FFFFF) + len(b.data)] = b.data
+            continue
         image.moves.append((b.at, image.add(graphics.pack(bytes(b.data)))))

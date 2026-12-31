@@ -7,6 +7,8 @@
 # screen ADDRESS BITS MAP TILES  a packed picture that has a tile map: where in it the map and the tiles begin
 # == COLUMN ROW COLUMNS ROWS     a part of it
 #
+# sprite ADDRESS COLUMNS ROWS   a sprite, 16 colors, 0 is transparent; without ==
+#
 # Below == either one line for each line of points: . : o # are the colors 0 to 3. Or commands:
 # fill X Y WIDTH HEIGHT COLOR
 # erase X Y WIDTH HEIGHT COLOR...   points of these colors become like the nearest others
@@ -441,3 +443,63 @@ text 0-32 0 2 الأبطال
 == cells 10 12
 fill 0 0 96 16 0
 saturn 0-96 0 1 السيد زحل
+
+# ---- small signs that are sprites ----
+# bus stop: a bus
+sprite D4F900 2 4
+fill 1 3 14 11 D
+fill 0 3 1 11 F
+fill 15 3 1 11 F
+fill 3 4 10 1 6
+fill 2 5 12 7 6
+fill 3 6 2 3 D
+fill 6 6 2 3 D
+fill 9 6 2 3 D
+fill 12 6 1 3 D
+fill 2 10 1 1 5
+fill 4 11 2 2 F
+fill 10 11 2 2 F
+
+# no entry
+sprite D4F300 4 2
+fill 2 2 20 12 C
+small 2-22 3 5 ممنوع
+
+# Apple Kid
+sprite D45080 4 4
+erase 5 10 24 11 1
+small 2-31 8 1 أبل
+small 2-31 15 1 كيد
+
+# Orange Kid
+sprite D44E80 4 4
+fill 3 9 26 7 7
+fill 10 16 12 5 7
+small 2-31 8 F أورانج
+small 2-30 15 F كيد
+
+# Burglin Park; its Arabic name has no room, so only the thieves
+sprite D44880 4 4
+fill 4 3 21 8 C
+fill 7 11 18 1 C
+fill 8 16 17 6 C
+small 4-25 3 5 لصوص
+fill 11 17 11 1 2
+fill 8 19 14 1 2
+
+# hotel
+sprite D44680 4 4
+fill 7 6 16 5 D
+small 6-23 5 F نزل
+
+# hint
+sprite D23D00 4 4
+fill 2 4 21 6 C
+fill 8 3 15 7 C
+fill 2 10 18 1 C
+small 1-23 2 F تلميح
+sprite D23F00 4 4
+fill 2 4 21 6 C
+fill 8 3 15 7 C
+fill 2 10 18 1 C
+small 1-23 2 F تلميح
