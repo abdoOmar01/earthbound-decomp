@@ -36,11 +36,21 @@ static uint8_t wall_at(int x, int y) {
     return rom[rom_offset(0xD80000 | (uint16_t)(w16(WALL_SHAPES + 2 * (block < 0 ? 0 : block)) + (y & 3) * 4 + (x & 3)))];
 }
 
+/* nothing but black is in this tile, with the colours of the moment */
+static int is_dark(uint16_t t) {
+    const uint16_t *p = vram + ((((ppu.bgnba[0] & 15) << 12) + (t & 0x3FF) * 16) & 0x7FFF);
+    for (int y = 0; y < 8; y++)
+        for (int x = 0; x < 8; x++) {
+            int c = (p[y] >> x & 1) | (p[y] >> (x + 8) & 1) << 1 | (p[y + 8] >> x & 1) << 2 | (p[y + 8] >> (x + 8) & 1) << 3;
+            if (cgram[c ? (t >> 10 & 7) * 16 + c : 0] & 0x7FFF) return 0;
+        }
+    return 1;
+}
+
 /* the first layer; x, y in tiles */
-static uint16_t tile_at(int x, int y, uint8_t *empty) {
-    int block = block_at(x >> 2, y >> 2), at = ((block < 0 ? 0 : block) * 16 + (y & 3) * 4 + (x & 3)) * 2;
-    *empty = block < 0 || (!block && !cgram[0]);        /* with another colour behind everything it is the sea */
-    return w16(ARRANGEMENTS + at);
+static uint16_t tile_at(int x, int y, int *block) {
+    *block = block_at(x >> 2, y >> 2);
+    return w16(ARRANGEMENTS + ((*block < 0 ? 0 : *block) * 16 + (y & 3) * 4 + (x & 3)) * 2);
 }
 /* the second one, in front of people, is made from it */
 static int tile_above(uint16_t t) {
@@ -72,10 +82,14 @@ static void look_at_map(const ppu_regs_t *r) {
     view.top = (r->vofs[0] + 1) >> 3;
     view.x = whole((int16_t)w16(0x31), r->hofs[0]) >> 3;
     view.y = (whole((int16_t)w16(0x33), r->vofs[0]) + 1) >> 3;
-    int wrong = 0;
+    int wrong = 0, nothing = 1;
+    for (int i = 0; i < 16; i++) nothing &= is_dark(w16(ARRANGEMENTS + i * 2));         /* block 0; elsewhere it is the sky or the sea */
     for (int y = 0; y < ROWS; y++)
-        for (int x = 0; x < COLUMNS; x++)
-            view.tile[y][x] = tile_at(view.x + x - MARGIN, view.y + y - ABOVE, &view.empty[y][x]);
+        for (int x = 0; x < COLUMNS; x++) {
+            int block;
+            view.tile[y][x] = tile_at(view.x + x - MARGIN, view.y + y - ABOVE, &block);
+            view.empty[y][x] = block <= 0 && nothing;      /* the console shows block 0 in place of another tileset, too */
+        }
     for (int y = 0; y < 28; y++)
         for (int x = 0; x < 32; x++)
             wrong += view.tile[y + ABOVE][x + MARGIN] != ppu_map_entry(r, 0, view.left + x, view.top + y);
@@ -83,13 +97,18 @@ static void look_at_map(const ppu_regs_t *r) {
     view.is_map = 1;
 
     /* Rooms of different houses lie next to each other, with nothing between them. Only what is connected to something
-     * in the middle belongs to it. */
+     * in the middle belongs to it; and where all of the middle is black, there is nothing to see at the sides, either. */
     static uint16_t queue[ROWS * COLUMNS];
-    int n = 0;
+    int n = 0, dark = 1, right = MARGIN + 32 + !!(r->hofs[0] & 7), bottom = ABOVE + 28 + !!((r->vofs[0] + 1) & 7);
     memset(view.seen, 0, sizeof view.seen);
-    for (int y = ABOVE; y < ABOVE + 29; y++)
-        for (int x = MARGIN; x < MARGIN + 33; x++)
-            if (!view.empty[y][x]) { view.seen[y][x] = 1; queue[n++] = y * COLUMNS + x; }
+    for (int y = ABOVE; y < bottom; y++)
+        for (int x = MARGIN; x < right; x++)
+            if (!view.empty[y][x]) {
+                view.seen[y][x] = 1;
+                queue[n++] = y * COLUMNS + x;
+                dark = dark && is_dark(view.tile[y][x]);
+            }
+    if (dark) { memset(view.seen, 0, sizeof view.seen); return; }
     while (n) {
         int at = queue[--n], x = at % COLUMNS, y = at / COLUMNS;
         static const int8_t dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1};
@@ -211,8 +230,30 @@ void hook_sprites_shown(void) {
     memcpy(wide_sprites, far[second].s, wide_nsprites * sizeof *wide_sprites);
 }
 
-/* For tools/widecheck.py, after every frame: who came to be in the middle of the picture, whether its middle is right, and
- * whether the walls that one can see are those of the map */
+/* For tools/widecheck.py, after every frame: who came to be in the middle of the picture, whether its middle is right,
+ * whether the walls that one can see are those of the map, and whether the sides are black where the map has something, or
+ * show something when all the middle is black */
+static int is_black(const uint32_t *p, int width, int height, int stride) {
+    for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            if (p[y * stride + x] & 0xFFFFFF) return 0;
+    return 1;
+}
+static void check_sides(FILE *f) {
+    int w = more(), holes = 0;
+    if (is_black(framebuffer, PIC_W, PIC_H, PIC_W)) {
+        if (!is_black(wide_fb, wide_width, PIC_H, wide_width)) fprintf(f, "beside %ld\n", frame_no);
+        return;
+    }
+    for (int v = 0; v < 28; v++)
+        for (int u = -w / 8 - 1; u < 32 + w / 8; u++) {
+            int x = u * 8 - (ppu.hofs[0] & 7) + w, y = v * 8 - ((ppu.vofs[0] + 1) & 7);
+            if (x < 0 || y < 0 || x + 8 > wide_width || (x + 8 > w && x < w + PIC_W)) continue;
+            holes += block_at((view.x + u) >> 2, (view.y + v) >> 2) <= 0 && !is_dark(tile_at(view.x + u, view.y + v, &(int){0}))
+                     && is_black(wide_fb + y * wide_width + x, 8, 8, wide_width);
+        }
+    if (holes) fprintf(f, "holes %ld tiles %d\n", frame_no, holes);
+}
 static void check_walls(FILE *f) {
     int left = (int16_t)w16(0x4374), top = (int16_t)w16(0x4376), wrong = 0, first = 0;
     for (int x = left - more_tiles(); x < left + 32 + more_tiles(); x++)
@@ -235,6 +276,7 @@ void wide_check(FILE *f) {
         if (there && frame_no % 100 == 0) fprintf(f, "there %ld person %d number %04X at %d %d\n", frame_no, i, w16(0x2C9A + i * 2), x, y);
     }
     if (!dark && frame_no % 20 == 0) check_walls(f);
+    if (w && (wram[0x0D] & 0x8F) == 15 && !wram[0x28] && view.is_map && frame_no % 20 == 0) check_sides(f);
     for (int row = 0; w && row < PIC_H; row++)
         if (memcmp(framebuffer + row * PIC_W, wide_fb + row * wide_width + w, PIC_W * 4)) { fprintf(f, "middle %ld row %d\n", frame_no, row); break; }
 }

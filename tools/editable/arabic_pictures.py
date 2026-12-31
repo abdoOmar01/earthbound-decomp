@@ -9,25 +9,26 @@ SIGNS = {".": 0, ":": 1, "o": 2, "#": 3}
 
 
 # ---- words from the small letters ----
-def small(text, letters=None, numbered=False):
-    """-> 8 rows of 0 and 1; numbered: of 0 and the number of the letter, from 1 on as they are read"""
+def small(text, letters=None, numbered=False, more=0):
+    """-> 8 rows of 0 and 1; numbered: of 0 and the number of the letter, from 1 on as they are read; more: columns between letters that
+    are not joined, for strokes that will become wider"""
     letters = letters or arabic.read_tiny()
     number = sum(len(arabic.shaped(word)) for word in text.split())
     rows = [[] for _ in next(iter(letters.values()))]
     for word in reversed(text.split()):
         if rows[0]:
             rows = [r + [0, 0, 0] for r in rows]
-        for what, form in reversed(arabic.shaped(word)):
-            space = [0] if form in ("alone", "first") and rows[0] else []
-            rows = [r + [p and (number if numbered else p) for p in l] + space for r, l in zip(rows, letters[what, form])]
+        pieces = arabic.shaped(word)
+        for (what, form), gap in reversed(list(zip(pieces, arabic.gaps(pieces, len(rows) == 8)))):
+            rows = [r + [0] * (gap and gap + more) + [p and (number if numbered else p) for p in l] for r, l in zip(rows, letters[what, form])]
             number -= 1
     ink = [x for x in range(len(rows[0])) if any(r[x] for r in rows)]
     return [r[ink[0]:ink[-1] + 1] for r in rows]
 
 
-def normal(text, numbered=False):
+def normal(text, numbered=False, more=0):
     """16 rows, the letters of the texts"""
-    return small(text, arabic.letters(), numbered)
+    return small(text, arabic.letters(), numbered, more)
 
 
 def saturn(text):

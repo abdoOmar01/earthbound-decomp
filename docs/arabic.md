@@ -20,6 +20,9 @@ Those beside people (naming, the summary) are moved, so that they stand where th
 outside of windows (titles, names under the numbers, the prologue, coffee and tea, the wall in Lumine Hall, the staff) is laid
 out as a whole line first.
 
+Letters that do not join have one empty column between them, and two beside an alef or a lam (`gap_behind` in `src/arabic.c`, `gaps` in
+`tools/editable/arabic.py`); the letters of 8 lines always have one. No letter may be wider than 16 points.
+
 Arabic letters have the codes from `$B0` on. Commands `23`, `24` and `25`, which the original does not use, choose between
 words: a jump, "he" or "she", and the forms after numbers (one, two, 3 to 10, more, hundreds).
 

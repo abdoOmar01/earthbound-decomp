@@ -56,7 +56,9 @@ tiles, but only those below `$180`; it is in front of people.
 
 `runtime/wide.c` computes the visible part of the map from these tables and compares it with the video memory. If they agree,
 someone is walking on the map, and the sides are drawn from the tables, too. Houses lie next to each other on that map, with
-nothing (block 0) between their rooms; only what is connected to the middle is shown. Where the tileset ends, the picture does.
+nothing (block 0) between their rooms; only what is connected to the middle is shown. But outside, block 0 is the sky or the sea: it
+counts as nothing only if its picture is black with the colors of the moment. Where the tileset ends the console shows block 0, and
+so do the sides. In a scene that stands in a black corner of the map ("Later that night...") the sides stay black, too.
 
 People appear when a new row or column of the map comes near (`$C0:255C`, `$C0:25CF`; enemies `$C0:2A6B`, `$C0:2B55`) and are
 removed 64 pixels beyond the picture (`$C0:C6B6`). Hooks move these limits. Sprites at 256 or more have no number on the

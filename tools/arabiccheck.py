@@ -22,6 +22,8 @@ KNOWN = {"SMAAAASH", "PSI", "OK"}
 LINE = 8 * 16                           # pixels in the smallest window for messages, without the bullet
 # menu texts and the windows they stand in, whose sizes are at $C3:E250
 MENUS = {0xC4C0E5: 0x18, 0xC4C0FE: 0x19, 0xC4C128: 0x32, 0xC4C2AC: 0x22, 0xC4C2BA: 0x23, 0xC4C2C8: 0x24, **{at: 0x1B for at in range(0xC4C194, 0xC4C285, 40)}}
+# what one can do in a battle: tiles from a word to the next one
+COLUMNS = {0xC49FE1: 5, 0xC49FF1: 5, 0xC4A001: 6, 0xC4A011: 5, 0xC4A021: 5, 0xC4A031: 5, 0xC4A041: 5, 0xC4A051: 5, 0xC4A061: 6, 0xC4A071: 4, 0xC4A081: 5}
 # Mr. Saturn: his noises, or a verb in the third person behind "I", "you", "we". He speaks simple written Arabic, no dialect
 SATURN = re.compile(r"بوينغ|زوم|دينغ")
 DIALECT = re.compile(r"(?<![\u0621-\u0652])(شوي|بعدين|لما|مليح|خلص|عندنا|ما بقي|ما عاد|مبسوط|زمان زمان|قبل ما|هيك|كتير|شو|ليش|مش|عشان|بدي|بدك)(?![\u0621-\u0652])")
@@ -39,9 +41,10 @@ class Widths:
 
     def __call__(self, text):
         width = 0
-        for what, form in arabic.shaped(text):
+        pieces = arabic.shaped(text)
+        for (what, form), gap in zip(pieces, arabic.gaps(pieces)):
             if (what, form) in self.letters:
-                width += self.letters[what, form] + (form in ("alone", "first"))
+                width += self.letters[what, form] + gap
             else:
                 width += self.latin.get(what, 6)
         return width
@@ -120,6 +123,11 @@ def main():
         text = arabic_names.get(at & 0x3FFFFF) or arabic_names.get(at)
         if text and width(text) > inside:
             report(at, "%d pixels, its window has %d: %s" % (width(text), inside, text))
+
+    for at, tiles in COLUMNS.items():
+        text = arabic_names.get(at & 0x3FFFFF) or arabic_names.get(at)
+        if text and width(text) - 1 > 8 * tiles:
+            report(at, "%d pixels, its column has %d: %s" % (width(text) - 1, 8 * tiles, text))
 
     # names of towns stand in towns.txt alone
     town = re.compile("|".join(sorted({re.escape(n) for n in towns.names().values()}, key=len, reverse=True)))

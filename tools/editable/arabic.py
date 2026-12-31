@@ -91,6 +91,8 @@ def picture(shapes, name, mark=None):
                 middle = ink[-1] - joined - 1.5
             if shape == "lamalef":
                 middle = ink[0] + 1
+            if shape == "alef":
+                middle = 0.5
             column = range(max(0, int(middle - w / 2)), min(width, int(middle - w / 2) + w))
             first = min((y for y in range(HEIGHT) for x in column if g[y][x]), default=top)
             if shape in ("reh", "dal"):                 # these lean to the side: the dot stands above the whole letter
@@ -197,6 +199,17 @@ def c_source():
 
 
 JOINS_NEXT = {l[0] for l in LETTERS if l[2]} | {"ـ"}
+
+
+def gaps(pieces, small=False):
+    """empty columns behind each piece of shaped(), as in src/arabic.c: none where it joins the next, and one where it does not;
+    but two beside an alef or a lam, uprights that look crowded otherwise. small: the letters of 8 lines, without room for that"""
+    out = []
+    for i, (what, form) in enumerate(pieces):
+        after = pieces[i + 1][0][0] if i + 1 < len(pieces) else " "
+        upright = not small and after in CODES and (what[-1] in LAM_ALEFS or after in LAM_ALEFS + ["ل"])
+        out.append(0 if form in ("first", "middle") else 1 + upright)
+    return out
 
 
 def shaped(text):

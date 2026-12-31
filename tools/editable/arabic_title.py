@@ -35,7 +35,7 @@ SMALL, LETTERS = 0x70, 0x80             # the first of 16 colors each
 
 # the poster: 256 colors too
 POSTER, POSTER_MAP = 0xE15B33, 0xE155D3
-POSTER_LEFT, POSTER_TOP, POSTER_WIDTH, POSTER_HEIGHT = 10, 33, 236, 34
+POSTER_LEFT, POSTER_TOP, POSTER_WIDTH, POSTER_HEIGHT = 7, 33, 239, 34
 SKY, EDGE, BLACK = 0x0F, 0x3C, 0x3F
 RED = [0x14, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F]
 RED_STEPS = [35, 36, 38, 42, 46, 50, 54]
@@ -122,7 +122,7 @@ def pack_poster(rom, rows, above):
     for x, y in ink:
         picture[y][x] = RED[sum(y >= s for s in RED_STEPS)]
     rows = [[0] * 5] * TWO[0] + [[int(c == "#") for c in r] for r in TWO[1]]
-    small = arabic_pictures.small(above, {**arabic.letters(), ("2", "alone"): rows + [[0] * 5] * (16 - len(rows))})
+    small = arabic_pictures.small(above, {**arabic.letters(), ("2", "alone"): rows + [[0] * 5] * (16 - len(rows))}, more=1)
     left, top = (256 - len(small[0])) // 2, 13
     for y, r in enumerate(small):
         for x, p in enumerate(r):
@@ -252,7 +252,7 @@ def pack(image):
     if len(table) > SMALL:
         raise Mistake("the title has too many colors")
     # the small line, beside the foot of the number
-    small = numpy.array(normal(t["under"])) > 0
+    small = numpy.array(normal(t["under"], more=1)) > 0
     small = numpy.pad(small, 1)
     x, y = int(max(p[0] for p in t["foot"])) + 4, int(max(p[1] for p in t["foot"])) - len(small) + 3
     place = picture[y:y + len(small), x:x + len(small[0])]

@@ -29,21 +29,29 @@ static int run_length(const uint8_t *c, int n) {
 }
 
 /* ---- pieces: one picture for one or two letters ---- */
-typedef struct { const arabic_picture_t *arabic; uint8_t latin; int joined; } piece_t;      /* joined: with the next */
+typedef struct { const arabic_picture_t *arabic; uint8_t latin; int joined, gap; } piece_t; /* joined: with the next; gap: empty columns behind it */
+
+/* the letters at c and behind it are not joined: how far apart they stand. An alef and a lam look crowded with one column (gaps() in arabic.py) */
+static int is_alef(uint8_t c) { return c >= FIRST_ARABIC && c < FIRST_ARABIC + ALEFS; }
+static int gap_behind(const uint8_t *c, int n, uint16_t font) {
+    return 1 + (font != TINY_FONT && n > 1 && is_letter(c[1]) && (is_alef(c[0]) || is_alef(c[1]) || c[1] == LAM));
+}
 
 static int next_piece(const uint8_t *c, int n, int joined, uint16_t font, piece_t *p) {
     const uint8_t (*forms)[4] = font == TINY_FONT ? arabic_tiny_forms : font == SATURN_FONT ? arabic_saturn_forms : arabic_pictures_forms;
     const arabic_picture_t *pictures = font == TINY_FONT ? arabic_tiny : font == SATURN_FONT ? arabic_saturn : arabic_pictures;
     p->latin = 0;
     p->joined = 0;
-    if (c[0] == LAM && n > 1 && c[1] >= FIRST_ARABIC && c[1] < FIRST_ARABIC + ALEFS) {
+    if (c[0] == LAM && n > 1 && is_alef(c[1])) {
         p->arabic = &pictures[forms[ARABIC_LETTERS + c[1] - FIRST_ARABIC][joined ? LAST : ALONE]];
+        p->gap = gap_behind(c + 1, n - 1, font);
         return 2;
     }
     if (is_letter(c[0])) {
         p->joined = joins_next(c[0]) && n > 1 && joins_last(c[1]);
         int form = (joined && joins_last(c[0]) ? LAST : ALONE) + (p->joined ? FIRST : 0);
         p->arabic = &pictures[forms[c[0] - FIRST_ARABIC][form]];
+        p->gap = p->joined ? 0 : gap_behind(c, n, font);
         return 1;
     }
     p->arabic = NULL;
@@ -59,7 +67,7 @@ int arabic_width(const uint8_t *c, int n, uint16_t font) {
     for (int i = 0; i < n; ) {
         i += next_piece(c + i, n - i, joined, font == TINY_FONT ? NORMAL_FONT : font, &p);
         joined = p.joined;
-        width += p.arabic ? p.arabic->width + !joined : latin_width(p.latin, font);
+        width += p.arabic ? p.arabic->width + p.gap : latin_width(p.latin, font);
     }
     return width;
 }
@@ -127,7 +135,7 @@ void print_arabic(uint16_t font, uint8_t c) {
     piece_t p;
     printed = next_piece(word, n, joined, font == TINY_FONT ? NORMAL_FONT : font, &p) - 1;
     joined = p.joined;
-    if (p.arabic) draw_picture(p.arabic, !joined);
+    if (p.arabic) draw_picture(p.arabic, p.gap);
     else draw_latin(p.latin, font, turns(p.latin));
 }
 
@@ -151,7 +159,7 @@ int draw_word(const uint8_t *c, int n) {
         piece_t p;
         i += next_piece(c + i, n - i, before, NORMAL_FONT, &p);
         before = p.joined;
-        if (p.arabic) draw_picture(p.arabic, !before);
+        if (p.arabic) draw_picture(p.arabic, p.gap);
         else draw_sign(p.latin);
     }
     return n;
@@ -202,7 +210,7 @@ static int lay_out(const uint8_t *c, int n, uint16_t font, drawn_t *line) {
         i += next_piece(c + i, n - i, before, font, &p);
         before = p.joined;
         if (p.arabic) {
-            line[pieces] = (drawn_t){*p.arabic, !before};
+            line[pieces] = (drawn_t){*p.arabic, p.gap};
             if (tiny) memset(line[pieces].picture.rows + 8, 0, 16);
             pieces++;
         } else line[pieces++] = latin_piece(partner(p.latin), font);
@@ -560,6 +568,9 @@ void hook_picked_digits(void) {
 void hook_level_place(void) { cpu.a = 0x38; }
 void hook_next_level_place(void) { cpu.a = 0x61; }
 
+/* what to do in a battle: the third column stands one tile further, as the word for "Goods" in the second one is long */
+void hook_battle_column(void) { if (cpu.x == 0x0B) cpu.x++; }
+
 /* before a word of a table becomes a choice: a long one stands elsewhere */
 void hook_long_word(void) {
     uint32_t at = POINTER_ARGUMENT;
@@ -589,6 +600,7 @@ void hook_place_text(void) {}
 void hook_wall_text(void) {}
 void hook_wall_shown(void) {}
 void hook_long_word(void) {}
+void hook_battle_column(void) {}
 void hook_left_right(void) {}
 void hook_window_cells(void) {}
 #endif

@@ -80,6 +80,8 @@ hooks:
   "C148A4": hook_single_letter          # a letter by itself: the player's name is spelled near the end
   # in Arabic the picture is mirrored: src/arabic.c
   "C136C4": hook_long_word
+  "C236F8": hook_battle_column
+  "C237FD": hook_battle_column
   "C11BF8": hook_left_right
   "C11C65": hook_left_right
   "C11CC7": hook_left_right
