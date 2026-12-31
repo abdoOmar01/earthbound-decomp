@@ -1,11 +1,19 @@
 # Words that the game shows as pictures, for tools/editable/arabic_pictures.py
 #
-# block ADDRESS BITS             where a packed picture stands in the ROM, and bits for one point: 2 or 4
-# == TILE COLUMNS ROWS [mirrored]   the tiles from this number on; 'mirrored' for what stands in a window, because
-#                                windows are shown as in a mirror
-# Below that one line for each line of points: . : o # are the colors 0 to 3; for 4 bits 0 to F. A space keeps the point
-# of the original.
-# A row of tiles begins 16 tiles after the one above.
+# block ADDRESS BITS             a packed picture in the ROM, and its bits for one point: 2 or 4. 16 tiles stand in a row
+# == TILE COLUMNS ROWS [mirrored]   these tiles of it; 'mirrored' for what stands in a window, because windows are
+#                                shown as in a mirror
+# screen ADDRESS BITS MAP TILES  a packed picture that has a tile map: where in it the map and the tiles begin
+# == COLUMN ROW COLUMNS ROWS     a part of it
+#
+# Below == either one line for each line of points: . : o # are the colors 0 to 3. Or commands:
+# fill X Y WIDTH HEIGHT COLOR
+# erase X Y WIDTH HEIGHT COLOR...   points of these colors become like the nearest others
+# small X Y COLOR WORDS          letters of config/arabic_tiny.txt. X is the right end; A-B: in the middle between A and B
+# low X Y COLOR WORDS            the same with 7 lines in place of 8
+# lined X Y COLOR LINE WORDS     with a line around it
+# large X Y COLOR SHADOW WORDS   twice as large
+#
 # byte ADDRESS NUMBER...         bytes of the ROM that say which tiles are shown
 
 block E00000 2
@@ -118,3 +126,176 @@ oooooooo
 :#########:###:#####:##########:
 :##########:::#################:
 .::::::::::::::::::::::::::::::.
+
+# ---- the labels on the town maps ----
+block E1EA50 4
+
+# FOOD
+== 00C 4 2
+fill 10 9 18 7 6
+low 10-28 9 1 أكل
+
+# FOOD
+== 090 4 2
+fill 11 9 18 7 6
+low 11-29 9 1 أكل
+
+# FOOD
+== 094 4 2
+fill 9 9 18 7 6
+low 9-27 9 1 أكل
+
+# HOTEL
+== 0BC 3 2
+fill 1 9 20 7 3
+low 1-21 9 1 فندق
+
+# HOSPITAL
+== 036 5 2
+fill 1 9 33 7 1
+low 1-34 9 2 مستشفى
+
+# SHOP
+== 0C0 3 2
+fill 1 9 18 7 9
+low 1-19 9 F سوق
+
+# DEPT STORE
+== 03B 5 2
+fill 1 9 35 7 4
+low 1-36 9 F المتجر
+
+# to TWOSON
+== 060 5 2
+fill 1 9 38 7 1
+low 1-39 9 F توسون
+
+# to THREED
+== 065 5 2
+fill 1 9 34 7 1
+low 1-35 9 F ثريد
+
+# to TWOSON
+== 000 6 2
+fill 9 9 38 7 1
+low 9-47 9 F توسون
+
+# to DESERT
+== 006 6 2
+fill 1 9 34 7 1
+low 1-35 9 F الصحراء
+
+# to DESERT
+== 030 6 2
+fill 9 9 34 7 1
+low 9-43 9 F الصحراء
+
+# to TOTO
+== 06A 5 2
+fill 1 9 30 7 1
+low 1-31 9 F توتو
+
+# to ONETT
+== 09C 4 2
+fill 1 8 30 7 1
+low 1-31 8 F أونيت
+
+# HINT
+== 098 4 2
+fill 1 9 19 8 2
+low 1-20 9 1 سر
+
+# ---- the names on the town maps ----
+
+screen E021A8 4 40 840
+== 2 2 9 4
+fill 0 1 67 18 3
+fill 0 19 46 10 3
+large 64 2 2 5 أونيت
+small 46 20 5 خريطة
+
+screen E04920 4 40 840
+== 2 2 9 4
+fill 0 1 67 18 3
+fill 0 19 46 10 3
+large 64 2 2 5 توسون
+small 46 20 5 خريطة
+
+screen E06721 4 40 840
+== 2 2 9 4
+fill 0 1 67 18 3
+fill 0 19 46 10 3
+large 64 2 2 5 ثريد
+small 46 20 5 خريطة
+
+screen E08379 4 40 840
+== 2 2 9 4
+fill 0 1 67 18 3
+fill 0 19 46 10 3
+large 64 2 2 8 فورسايد
+small 46 20 8 خريطة
+
+screen E0ADB4 4 40 840
+== 3 2 10 4
+fill 0 0 75 18 3
+fill 0 19 46 10 3
+large 72 2 2 8 سكارابا
+small 52 20 8 خريطة
+
+screen E0C7F1 4 40 840
+== 2 9 10 4
+fill 0 1 75 18 3
+fill 0 19 46 10 3
+large 72 2 2 5 سامرز
+small 52 20 5 خريطة
+
+# ---- the places of the melodies, on the picture of the Sound Stone ----
+block CEDD5D 4
+
+# Giant Step
+== 000 4 4
+erase 0 8 32 17 3 C
+lined 0-32 8 C 3 خطوة
+lined 0-32 17 C 3 عملاقة
+
+# Lilliput Steps
+== 004 4 4
+erase 0 8 32 17 3 C
+lined 0-32 8 C 3 خطوات
+lined 0-32 17 C 3 ليليبوت
+
+# Milky Well
+== 008 4 4
+erase 0 8 32 17 3 C
+lined 0-32 8 C 3 البئر
+lined 0-32 17 C 3 اللبنية
+
+# Rainy Circle
+== 00C 4 4
+erase 0 8 32 17 3 C
+lined 0-32 8 C 3 الدائرة
+lined 0-32 17 C 3 الممطرة
+
+# Pink Cloud
+== 040 4 4
+erase 0 8 32 17 3 C
+lined 0-32 8 C 3 الغيمة
+lined 0-32 17 C 3 الوردية
+
+# Magnet Hill
+== 044 4 4
+erase 0 8 32 17 3 C
+lined 0-32 8 C 3 تل
+lined 0-32 17 C 3 مغنطيس
+
+# Lumine Hall
+== 048 4 4
+erase 0 8 32 17 3 C
+lined 0-32 8 C 3 قاعة
+lined 0-32 17 C 3 لومين
+
+# Fire Spring
+== 04C 4 4
+erase 0 8 32 17 3 C
+lined 0-32 8 C 3 نبع
+lined 0-32 17 C 3 النار

@@ -1,60 +1,219 @@
 """config/arabic_pictures.txt: words that the game shows as pictures, in Arabic."""
 import os
 
-from . import graphics
-from .arabic import HERE
+from . import arabic, graphics
 from .script import Mistake
 
-FILE = os.path.join(HERE, "config", "arabic_pictures.txt")
+FILE = os.path.join(arabic.HERE, "config", "arabic_pictures.txt")
 SIGNS = {".": 0, ":": 1, "o": 2, "#": 3}
 
 
-def read():
-    """-> {address: (bits, [(tile, columns, rows, mirrored, lines)])}, [(address, bytes)]"""
-    blocks, single, bits, pictures = {}, [], 0, None
-    with open(FILE, encoding="utf-8") as f:
-        for number, line in enumerate(f, 1):
-            line = line.rstrip("\n")
-            words = line.split()
-            try:
-                if not words or (line.startswith("# ") or line == "#"):
-                    continue
-                if words[0] == "block":
-                    bits, pictures = int(words[2]), []
-                    blocks[int(words[1], 16)] = bits, pictures
-                elif words[0] == "byte":
-                    single.append((int(words[1], 16) & 0x3FFFFF, bytes.fromhex("".join(words[2:]))))
-                elif words[0] == "==":
-                    pictures.append((int(words[1], 16), int(words[2]), int(words[3]), "mirrored" in words[4:], []))
-                else:
-                    pictures[-1][4].append([None if c == " " else SIGNS[c] if c in SIGNS and bits == 2 else int(c, 16) for c in line])
-            except (ValueError, IndexError, KeyError, TypeError, AttributeError):
-                raise Mistake("%s, line %d: cannot read %r" % (FILE, number, line))
-    for at, (_, pictures) in blocks.items():
-        for tile, columns, rows, _, lines in pictures:
-            if len(lines) != 8 * rows or any(len(r) != 8 * columns for r in lines):
-                raise Mistake("%s: the picture at %X in block %06X is not %d x %d points large" % (FILE, tile, at, 8 * columns, 8 * rows))
-    return blocks, single
+# ---- words from the small letters ----
+def small(text):
+    """-> 8 rows of 0 and 1"""
+    letters, rows = arabic.read_tiny(), [[] for _ in range(8)]
+    for word in reversed(text.split()):
+        if rows[0]:
+            rows = [r + [0, 0, 0] for r in rows]
+        for what, form in reversed(arabic.shaped(word)):
+            space = [0] if form in ("alone", "first") and rows[0] else []
+            rows = [r + list(l) + space for r, l in zip(rows, letters[what, form])]
+    ink = [x for x in range(len(rows[0])) if any(r[x] for r in rows)]
+    return [r[ink[0]:ink[-1] + 1] for r in rows]
 
 
-def put(data, bits, tile, columns, rows, mirrored, lines):
-    """data: a block; the points go into it"""
-    for y, line in enumerate(lines):
-        for x, color in enumerate(reversed(line) if mirrored else line):
-            if color is None:
-                continue
-            at = (tile + y // 8 * 16 + x // 8) * 8 * bits + 2 * (y % 8)
+def low(text):
+    """the same with 7 rows: the first two become one"""
+    first, second, *rest = small(text)
+    return [[a | b for a, b in zip(first, second)]] + rest
+
+
+def large(text, most):
+    """twice as large, with the corners made round. If it is wider than `most`, columns with little ink get one point only"""
+    g = small(text)
+    out = [[0] * (2 * len(g[0])) for _ in range(16)]
+    at = lambda y, x: g[y][x] if 0 <= y < 8 and 0 <= x < len(g[0]) else 0
+    for y in range(8):
+        for x in range(len(g[0])):
+            up, left, right, down, here = at(y - 1, x), at(y, x - 1), at(y, x + 1), at(y + 1, x), g[y][x]
+            four = [here] * 4
+            if up != down and left != right:
+                four = [left if left == up else here, right if up == right else here,
+                        left if left == down else here, right if down == right else here]
+            out[2 * y][2 * x:2 * x + 2], out[2 * y + 1][2 * x:2 * x + 2] = four[:2], four[2:]
+    order = sorted(range(1, len(g[0]) - 1), key=lambda x: (sum(r[x] for r in g), x * 7 % 5))
+    narrow = {2 * x for x in order[:max(0, len(out[0]) - most)]}
+    return [[p for x, p in enumerate(r) if x not in narrow] for r in out]
+
+
+# ---- commands that change points; picture: rows of colors ----
+def color(s):
+    return SIGNS[s] if s in SIGNS else int(s, 16)
+
+
+def room(place):
+    return int(place) if "-" not in place else int(place.split("-")[1]) - int(place.split("-")[0])
+
+
+def write(picture, rows, place, y, ink, line=None, shadow=None):
+    """place: "LEFT-RIGHT" = in the middle between them, or where the word ends at the right"""
+    width = len(rows[0])
+    if "-" in place:
+        a, b = map(int, place.split("-"))
+        x = a + (b - a - width) // 2
+        fits = x >= a
+    else:
+        x = int(place) - width
+        fits = x >= 0
+    if not fits:
+        raise ValueError("the word is %d points wide" % width)
+    points = [(y + v, x + u) for v, r in enumerate(rows) for u, p in enumerate(r) if p]
+    if line is not None:
+        for v, u in points:
+            for a in range(max(0, v - 1), min(len(picture), v + 2)):
+                for b in range(max(0, u - 1), min(len(picture[0]), u + 2)):
+                    picture[a][b] = line
+    if shadow is not None:
+        for v, u in points:
+            picture[v + 1][u + 1] = shadow
+    for v, u in points:
+        picture[v][u] = ink
+
+
+def command(picture, words):
+    name, w = words[0], words[1:]
+    if name == "fill":
+        x, y, width, height = map(int, w[:4])
+        for r in picture[y:y + height]:
+            r[x:x + width] = [color(w[4])] * width
+    elif name == "erase":                       # points of these colors become like the nearest other ones
+        x0, y0, width, height = map(int, w[:4])
+        gone, old = [color(c) for c in w[4:]], [list(r) for r in picture]
+        for y in range(y0, y0 + height):
+            for x in range(x0, x0 + width):
+                if old[y][x] in gone:
+                    picture[y][x] = min(((v - y) ** 2 + (u - x) ** 2, c) for v, r in enumerate(old) for u, c in enumerate(r) if c not in gone)[1]
+    elif name == "small":
+        write(picture, small(" ".join(w[3:])), w[0], int(w[1]), color(w[2]))
+    elif name == "low":
+        write(picture, low(" ".join(w[3:])), w[0], int(w[1]), color(w[2]))
+    elif name == "lined":
+        write(picture, small(" ".join(w[4:])), w[0], int(w[1]), color(w[2]), line=color(w[3]))
+    elif name == "large":
+        write(picture, large(" ".join(w[4:]), room(w[0])), w[0], int(w[1]), color(w[2]), shadow=color(w[3]))
+    else:
+        return False
+    return True
+
+
+# ---- tiles ----
+def get_tile(data, at, bits):
+    return [[sum((data[at + 2 * y + (b & 1) + 16 * (b >> 1)] >> (7 - x) & 1) << b for b in range(bits)) for x in range(8)] for y in range(8)]
+
+
+def tile_bytes(rows, bits):
+    out = bytearray(8 * bits)
+    for y, r in enumerate(rows):
+        for x, c in enumerate(r):
             for b in range(bits):
-                place, bit = at + (b & 1) + 16 * (b >> 1), 0x80 >> x % 8
-                data[place] = data[place] & ~bit | (bit if color >> b & 1 else 0)
+                out[2 * y + (b & 1) + 16 * (b >> 1)] |= (c >> b & 1) << (7 - x)
+    return out
+
+
+class Block:
+    """a packed picture whose tiles are shown one beside the other, 16 in a row"""
+    def __init__(self, rom, words):
+        self.at, self.bits = int(words[0], 16), int(words[1])
+        self.data = bytearray(graphics.unpack(rom, self.at)[0])
+
+    def begin(self, words):
+        tile, columns, rows = int(words[0], 16), int(words[1]), int(words[2])
+        self.mirrored = "mirrored" in words[3:]
+        self.places = [[(tile + 16 * y + x) * 8 * self.bits for x in range(columns)] for y in range(rows)]
+        lines = []
+        for row in self.places:
+            tiles = [get_tile(self.data, at, self.bits) for at in row]
+            lines += [sum((t[y] for t in tiles), []) for y in range(8)]
+        return [r[::-1] for r in lines] if self.mirrored else lines
+
+    def end(self, picture):
+        for v, row in enumerate(self.places):
+            for u, at in enumerate(row):
+                rows = [(r[::-1] if self.mirrored else r)[8 * u:8 * u + 8] for r in picture[8 * v:8 * v + 8]]
+                self.data[at:at + 8 * self.bits] = tile_bytes(rows, self.bits)
+
+
+class Screen(Block):
+    """a packed picture with a tile map: 32 x 32 tiles. Tiles that nothing else shows are used again"""
+    def __init__(self, rom, words):
+        super().__init__(rom, words)
+        self.map, self.tiles = int(words[2], 16), int(words[3], 16)
+
+    def entry(self, x, y):
+        at = self.map + 2 * (32 * y + x)
+        return self.data[at] | self.data[at + 1] << 8
+
+    def begin(self, words):
+        self.x, self.y, self.w, self.h = map(int, words)
+        lines = [[0] * (8 * self.w) for _ in range(8 * self.h)]
+        for v in range(8 * self.h):
+            for u in range(8 * self.w):
+                e = self.entry(self.x + u // 8, self.y + v // 8)
+                t = get_tile(self.data, self.tiles + (e & 0x3FF) * 8 * self.bits, self.bits)
+                lines[v][u] = t[7 - v % 8 if e & 0x8000 else v % 8][7 - u % 8 if e & 0x4000 else u % 8]
+        return lines
+
+    def end(self, picture):
+        size = 8 * self.bits
+        inside = {(x, y) for x in range(self.x, self.x + self.w) for y in range(self.y, self.y + self.h)}
+        used = {self.entry(x, y) & 0x3FF for y in range(32) for x in range(32) if (x, y) not in inside}
+        known = {bytes(self.data[self.tiles + t * size:self.tiles + (t + 1) * size]): t for t in used}
+        free = [t for t in range((len(self.data) - self.tiles) // size) if t not in used]
+        for x, y in sorted(inside):
+            u, v = 8 * (x - self.x), 8 * (y - self.y)
+            tile = bytes(tile_bytes([r[u:u + 8] for r in picture[v:v + 8]], self.bits))
+            if tile not in known:
+                if not free:
+                    raise ValueError("there are not enough tiles")
+                known[tile] = free.pop(0)
+                self.data[self.tiles + known[tile] * size:self.tiles + (known[tile] + 1) * size] = tile
+            at = self.map + 2 * (32 * y + x)
+            self.data[at:at + 2] = (self.entry(x, y) & 0x3C00 | known[tile]).to_bytes(2, "little")
 
 
 def pack(image):
-    blocks, single = read()
-    for at, (bits, pictures) in blocks.items():
-        data = bytearray(graphics.unpack(image.original, at)[0])
-        for p in pictures:
-            put(data, bits, *p)
-        image.moves.append((at, image.add(graphics.pack(bytes(data)))))
-    for at, values in single:
-        image.data[at:at + len(values)] = values
+    block, picture, blocks, row = None, None, [], 0
+
+    def finish():
+        if picture:
+            if 0 < row != len(picture):
+                raise ValueError("%d lines of points in place of %d above here" % (row, len(picture)))
+            block.end(picture)
+
+    with open(FILE, encoding="utf-8") as f:
+        for number, line in enumerate(list(f) + ["end"], 1):
+            line = line.rstrip("\n")
+            words = line.split()
+            if not words or line.startswith("# ") or line == "#":
+                continue
+            try:
+                if words[0] in ("block", "screen", "==", "byte", "end"):
+                    finish()
+                    picture, row = None, 0
+                if words[0] in ("block", "screen"):
+                    block = (Block if words[0] == "block" else Screen)(image.original, words[1:])
+                    blocks.append(block)
+                elif words[0] == "byte":
+                    at, values = int(words[1], 16) & 0x3FFFFF, bytes.fromhex("".join(words[2:]))
+                    image.data[at:at + len(values)] = values
+                elif words[0] == "==":
+                    picture = block.begin(words[1:])
+                elif words[0] != "end" and not command(picture, words):
+                    if len(line) != len(picture[0]):
+                        raise ValueError("%d points in place of %d" % (len(line), len(picture[0])))
+                    picture[row] = [color(c) for c in line]
+                    row += 1
+            except (ValueError, IndexError, KeyError, TypeError, AttributeError) as e:
+                raise Mistake("%s, line %d: %s" % (os.path.relpath(FILE, arabic.HERE), number, e))
+    for b in blocks:
+        image.moves.append((b.at, image.add(graphics.pack(bytes(b.data)))))
