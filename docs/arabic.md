@@ -34,11 +34,16 @@ The game packs its pictures: `$C4:1A9E` unpacks them, `tools/editable/graphics.p
 megabyte, and `hook_unpack` finds it there.
 
 - **Town maps**: table at `$E0:2190`; their labels are sprites, `$E1:F44C` and `$E1:F491`.
-- **Title**: "B" is the background `$E1:B211` (map `$E1:AF7D`) with the light around the whole name; the other nine letters are
-  sprites, `$E1:C6E5`. Their places are kept, so each sprite shows the part of the Arabic name that is there at the end.
+- **Title**: الأم 2, in the style of the Japanese version. The game has a background, `$E1:B211` (map `$E1:AF7D`), and nine
+  sprites, `$E1:C6E5`, that fly in; small scripts from `$C4:22E9` on say from where, how fast and where to. The Earth is in the
+  background, the letters are the sprites. The colors come in three steps: `$E1:AE7C` at once, `$E1:CDE1` within 165 pictures (the
+  red, the depth of the letters, the 2), then `$E1:AEFD` (the small line). Everything is drawn from the shapes in
+  `config/arabic_title.txt`; nothing is taken from the Japanese ROM.
 - **Cast**: names are pictures in `$E1:D835` and `$E1:D6E1`; the table `$E1:2EFA` has their cells and widths.
 - **Staff**: the list at `$E1:413F` has 1 for a small line, 2 for a large one, 3 for a gap, 4 for the player's name.
 - **Map**: 20 sets of up to 896 tiles, tables at `$EF:105B` (tiles) and `$EF:10AB` (blocks). The original writes signs with one
   tile for each letter. Four sets have no tile to spare. But each tile below `$180` has a second picture for the layer in front of
   people, and from `$114` on that one is empty in all sets, so the signs are there.
+- **Colors of signs**: in Onett, Twoson and the desert the original letters change their colors, and the Arabic ones take the same
+  colors in the same order. Signs in shops (`large`) have the letters of the texts, with a dark line, over the original wall.
 - **Sprites**: 463 groups, table at `$EF:133F`; not packed.
