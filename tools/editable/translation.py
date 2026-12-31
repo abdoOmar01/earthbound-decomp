@@ -41,7 +41,7 @@ CHOICE = re.compile(r"\{(\w+):([^{}]*)\}")
 
 # column, row, width, height of windows (at $C3:E250): two that need more room, and those for the names. The picture is mirrored, so these are
 # moved to where they stand in the original: beside the people, not in front of them
-WINDOWS = {0x00: (1, 1, 14, 8), 0x03: (1, 1, 7, 10), 0x1A: (19, 4, 8, 4), 0x1B: (2, 4, 17, 4), 0x1D: (18, 3, 7, 4), 0x1E: (18, 7, 7, 4), 0x1F: (18, 11, 7, 4),
+WINDOWS = {0x00: (1, 1, 14, 8), 0x03: (0, 1, 8, 10), 0x1A: (19, 4, 8, 4), 0x1B: (2, 4, 17, 4), 0x1D: (18, 3, 7, 4), 0x1E: (18, 7, 7, 4), 0x1F: (18, 11, 7, 4),
            0x20: (18, 15, 7, 4), 0x21: (4, 3, 8, 4), 0x22: (4, 7, 13, 6), 0x23: (4, 13, 13, 6)}
 
 LETTERS = {v: k for k, v in ENGLISH.items() if not v.isalpha() or v in "αβγΣΩ" or v.isascii()}

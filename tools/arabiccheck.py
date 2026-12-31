@@ -24,6 +24,7 @@ LINE = 8 * 16                           # pixels in the smallest window for mess
 MENUS = {0xC4C0E5: 0x18, 0xC4C0FE: 0x19, 0xC4C128: 0x32, 0xC4C2AC: 0x22, 0xC4C2BA: 0x23, 0xC4C2C8: 0x24, **{at: 0x1B for at in range(0xC4C194, 0xC4C285, 40)}}
 # what one can do in a battle: tiles from a word to the next one
 COLUMNS = {0xC49FE1: 5, 0xC49FF1: 5, 0xC4A001: 6, 0xC4A011: 5, 0xC4A021: 5, 0xC4A031: 5, 0xC4A041: 5, 0xC4A051: 5, 0xC4A061: 6, 0xC4A071: 4, 0xC4A081: 5}
+ITEM_COMMANDS = 0xC43550, 0xC43556, 0xC4355C, 0xC43562                    # in window 3
 # Mr. Saturn: his noises, or a verb in the third person behind "I", "you", "we". He speaks simple written Arabic, no dialect
 SATURN = re.compile(r"بوينغ|زوم|دينغ")
 DIALECT = re.compile(r"(?<![\u0621-\u0652])(شوي|بعدين|لما|مليح|خلص|عندنا|ما بقي|ما عاد|مبسوط|زمان زمان|قبل ما|هيك|كتير|شو|ليش|مش|عشان|بدي|بدك)(?![\u0621-\u0652])")
@@ -113,7 +114,7 @@ def main():
             report(at, "no translation: " + english)
     for group, at, size, ends in names.places():
         text = arabic_names.get(at)
-        if text and group != "texts" and width(text.replace("_", " ")) > widest[group]:
+        if text and group not in ("texts", "item commands") and width(text.replace("_", " ")) > widest[group]:
             report(at, "%s: %d pixels, the widest English one has %d: %s" % (group, width(text), widest[group], text))
         if text and LATIN.search(text) and not KNOWN & set(LATIN.findall(text)):
             report(at, "English: " + text)
@@ -124,6 +125,10 @@ def main():
         if text and width(text) > inside:
             report(at, "%d pixels, its window has %d: %s" % (width(text), inside, text))
 
+    for at in ITEM_COMMANDS:
+        text, inside = arabic_names[at & 0x3FFFFF], 8 * (T.WINDOWS[3][2] - 3)             # two tiles are the frame, one the hand
+        if width(text) - 1 > inside:
+            report(at, "%d pixels, its window has %d: %s" % (width(text) - 1, inside, text))
     for at, tiles in COLUMNS.items():
         text = arabic_names.get(at & 0x3FFFFF) or arabic_names.get(at)
         if text and width(text) - 1 > 8 * tiles:
