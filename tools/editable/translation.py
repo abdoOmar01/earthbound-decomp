@@ -22,7 +22,7 @@ All texts must be there, see tools/checks/arabic.py. #  begins a comment."""
 import os
 import re
 
-from . import arabic, arabic_pictures, names, script
+from . import arabic, arabic_pictures, arabic_title, names, script
 from . import commands as C
 from .script import ENGLISH, HERE, Mistake
 
@@ -259,6 +259,7 @@ def pack(rom):
     pack_story(image)
     pack_credits(image)
     arabic_pictures.pack(image)
+    arabic_title.pack(image)
     names.pack(image, without_marks(read("names.txt")), "names.txt", LETTERS,
                lambda group, data: bytes([JUMP_CODE]) + image.add(data + b"\0").to_bytes(3, "little") if group == "item commands" else None)
     for i, sizes in WINDOWS.items():
